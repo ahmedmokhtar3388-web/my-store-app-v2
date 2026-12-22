@@ -149,12 +149,19 @@ export type StoryCategory =
   | 'قصص التابعين'
   | 'مواقف وعبر';
 
+export interface StoryChapter {
+  heading: string;
+  paragraphs: string[];
+}
+
 export interface Story {
   id: string;
   title: string;
   category: StoryCategory;
   excerpt: string;
   content: string[];
+  chapters?: StoryChapter[];
+  source?: string;
   lesson: string;
   readMinutes: number;
   coverImage?: string;
@@ -162,13 +169,17 @@ export interface Story {
 }
 
 export type BookCategory =
+  | 'قصص دينية'
   | 'تفسير'
+  | 'علوم القرآن'
   | 'حديث'
   | 'سيرة'
-  | 'قصص دينية'
+  | 'تاريخ إسلامي'
   | 'عقيدة'
   | 'فقه'
   | 'رقائق'
+  | 'الأسرة والتربية'
+  | 'الأدب واللغة'
   | 'كتب للناشئة';
 
 export interface Book {

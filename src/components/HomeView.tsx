@@ -150,7 +150,7 @@ export function HomeView({
     {
       id: 'stories',
       title: 'القصص الدينية',
-      meta: `${db.stories.length} قصص تربوية`,
+      meta: `${db.stories.length} قصة مطوّلة`,
       desc: 'قراءة هادئة مريحة للعين مع شريط تقدم القراءة والتحكم في حجم الخط.',
       icon: <ScrollText className="w-5 h-5" strokeWidth={1.6} />,
     },
