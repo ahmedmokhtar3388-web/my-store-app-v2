@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-ui: 'Cairo', system-ui, -apple-system, sans-serif;
+    --font-quran: 'Amiri', 'Traditional Arabic', Georgia, serif;
+    --canvas: #FAF7F0;
+    --surface: #FFFFFF;
+    --surface-muted: #F2ECE0;
+    --border-hairline: #E2D8C5;
+    --ink: #17201C;
+    --ink-muted: #57635C;
+    --emerald: #0D4A3A;
+    --emerald-soft: #E8F0EC;
+    --gold: #A67C32;
+    --gold-soft: #F7F1E3;
+  }
+
+  .dark {
+    --canvas: #0B1219;
+    --surface: #131D27;
+    --surface-muted: #1A2734;
+    --border-hairline: #233242;
+    --ink: #F1EDE4;
+    --ink-muted: #9AA7B4;
+    --emerald: #3AA37E;
+    --emerald-soft: #122923;
+    --gold: #D4AF5A;
+    --gold-soft: #262015;
+  }
+
+  html {
+    font-family: var(--font-ui);
+    scroll-behavior: smooth;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-amiri {
+  font-family: var(--font-quran);
+}
+
+.font-cairo {
+  font-family: var(--font-ui);
+}
+
+.islamic-lattice {
+  background-image: radial-gradient(circle at 1px 1px, rgba(13, 74, 58, 0.08) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+.dark .islamic-lattice {
+  background-image: radial-gradient(circle at 1px 1px, rgba(212, 175, 90, 0.07) 1px, transparent 0);
+  background-size: 28px 28px;
+}
+
+.ornament-frame {
+  background-image:
+    linear-gradient(to left, rgba(166, 124, 50, 0.25), rgba(166, 124, 50, 0.25)),
+    linear-gradient(to bottom, rgba(166, 124, 50, 0.25), rgba(166, 124, 50, 0.25));
+  background-size: 14px 1px, 1px 14px;
+  background-repeat: no-repeat;
+}
+
+.quran-text {
+  font-family: var(--font-quran);
+  line-height: 2.35;
+  letter-spacing: 0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(13, 74, 58, 0.22);
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 90, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

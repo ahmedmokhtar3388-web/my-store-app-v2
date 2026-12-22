@@ -1,0 +1,6 @@
+{
+  "name": "مشكاة — الموسوعة الإسلامية الشاملة",
+  "description": "منصة إسلامية موسوعية شاملة باللغة العربية تضم المصحف الشريف مع التفسير والتلاوة الصوتية، موسوعة الأذكار، الأدعية، المرئيات والدروس، القصص الدينية، والمكتبة الإسلامية.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
