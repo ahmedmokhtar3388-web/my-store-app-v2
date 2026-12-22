@@ -1,12 +1,7 @@
-import { AyahItem, JuzMeta, Reciter, SurahMeta } from '../types';
+import { AyahItem, JuzMeta, SurahMeta } from '../types';
+import { RECITERS } from './reciters';
 
-export const RECITERS: Reciter[] = [
-  { id: 'ar.alafasy', name: 'مشاري راشد العفاسي', style: 'مرتل', fullSurahBaseUrl: 'https://server8.mp3quran.net/afs' },
-  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد', style: 'مرتل', fullSurahBaseUrl: 'https://server7.mp3quran.net/basit' },
-  { id: 'ar.mahermuaiqly', name: 'ماهر المعيقلي', style: 'مرتل', fullSurahBaseUrl: 'https://server12.mp3quran.net/maher' },
-  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي', style: 'مرتل', fullSurahBaseUrl: 'https://server10.mp3quran.net/minsh' },
-  { id: 'ar.husary', name: 'محمود خليل الحصري', style: 'مرتل', fullSurahBaseUrl: 'https://server13.mp3quran.net/husr' },
-];
+export { RECITERS };
 
 export const ALL_SURAHS: SurahMeta[] = [
   { number: 1, name: 'الفاتحة', englishName: 'Al-Fatihah', revelationType: 'Meccan', ayahCount: 7, juz: 1, pageStart: 1 },
@@ -405,12 +400,49 @@ export async function fetchSurahWithTafsir(
   return { ayahs: [], source: 'offline' };
 }
 
-export function getAyahAudioUrl(reciterId: string, globalAyahNumber: number): string {
+export function isSurahAvailableForReciter(reciterId: string, surahNumber: number): boolean {
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  if (!reciter) return false;
+  if (!reciter.availableSurahs || reciter.availableSurahs.length === 0) return true;
+  return reciter.availableSurahs.includes(surahNumber);
+}
+
+export function getNextAvailableSurah(reciterId: string, currentSurah: number): number | null {
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  if (!reciter) return null;
+  if (!reciter.availableSurahs || reciter.availableSurahs.length === 0) {
+    return currentSurah < 114 ? currentSurah + 1 : null;
+  }
+  const sorted = [...reciter.availableSurahs].sort((a, b) => a - b);
+  return sorted.find((s) => s > currentSurah) ?? sorted[0] ?? null;
+}
+
+export function getFirstAvailableSurah(reciterId: string): number {
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  if (!reciter?.availableSurahs || reciter.availableSurahs.length === 0) return 1;
+  return Math.min(...reciter.availableSurahs);
+}
+
+export function getAyahAudioUrl(
+  reciterId: string,
+  globalAyahNumber: number,
+  surahNumber?: number,
+  ayahNumberInSurah?: number
+): string {
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  if (reciter?.everyAyahFolder && surahNumber && ayahNumberInSurah) {
+    const s = String(surahNumber).padStart(3, '0');
+    const a = String(ayahNumberInSurah).padStart(3, '0');
+    return `https://everyayah.com/data/${reciter.everyAyahFolder}/${s}${a}.mp3`;
+  }
   return `https://cdn.islamic.network/quran/audio/128/${reciterId}/${globalAyahNumber}.mp3`;
 }
 
 export function getFullSurahAudioUrl(reciterId: string, surahNumber: number): string {
   const reciter = RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0];
+  if (reciter.surahUrlMap?.[surahNumber]) {
+    return reciter.surahUrlMap[surahNumber];
+  }
   const padded = String(surahNumber).padStart(3, '0');
   return `${reciter.fullSurahBaseUrl}/${padded}.mp3`;
 }

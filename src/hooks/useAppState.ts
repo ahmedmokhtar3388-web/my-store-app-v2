@@ -12,7 +12,7 @@ const BOOKMARKS_KEY = 'mishkat_bookmarks_v1';
 const FAV_DUAS_KEY = 'mishkat_fav_duas_v1';
 const HISTORY_KEY = 'mishkat_watch_history_v1';
 const THEME_KEY = 'mishkat_theme';
-const MEMORIZED_KEY = 'mishkat_memorized_v1';
+const MEMORIZED_KEY = 'mishkat_memorized_v2';
 const REMINDER_KEY = 'mishkat_khatmah_reminder_v1';
 const FAV_RADIO_KEY = 'mishkat_fav_radio_v1';
 const TASBEEH_KEY = 'mishkat_tasbeeh_v1';
@@ -56,7 +56,7 @@ export function useAppState() {
   const [favoriteDuaIds, setFavoriteDuaIds] = useState<string[]>(() => loadJson(FAV_DUAS_KEY, []));
   const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>(() => loadJson(HISTORY_KEY, []));
   const [memorizedMap, setMemorizedMap] = useState<Record<number, number[]>>(() =>
-    loadJson(MEMORIZED_KEY, { 1: [1, 2, 3, 4, 5, 6, 7], 112: [1, 2, 3, 4] })
+    loadJson(MEMORIZED_KEY, {})
   );
   const [khatmahReminder, setKhatmahReminder] = useState<KhatmahReminderConfig>(() => {
     const loaded = loadJson<Partial<KhatmahReminderConfig>>(REMINDER_KEY, {});

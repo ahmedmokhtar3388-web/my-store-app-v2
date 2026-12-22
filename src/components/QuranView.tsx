@@ -20,7 +20,10 @@ import {
   ALL_SURAHS,
   fetchSurahWithTafsir,
   getAyahAudioUrl,
+  getFirstAvailableSurah,
   getFullSurahAudioUrl,
+  getNextAvailableSurah,
+  isSurahAvailableForReciter,
   RECITERS,
 } from '../data/quranMeta';
 import { normalizeArabic } from '../utils/search';
@@ -87,6 +90,28 @@ export function QuranView({
     [selectedSurahNum]
   );
 
+  const activeReciter = useMemo(
+    () => RECITERS.find((r) => r.id === reciterId) ?? RECITERS[0],
+    [reciterId]
+  );
+
+  const murattalReciters = useMemo(
+    () => RECITERS.filter((r) => !r.availableSurahs || r.availableSurahs.length === 0),
+    []
+  );
+
+  const archivalReciters = useMemo(
+    () => RECITERS.filter((r) => r.availableSurahs && r.availableSurahs.length > 0),
+    []
+  );
+
+  const isCurrentSurahAvailable = useMemo(
+    () => (selectedSurah ? isSurahAvailableForReciter(reciterId, selectedSurah.number) : true),
+    [reciterId, selectedSurah]
+  );
+
+  const supportsAyahMode = activeReciter.supportsAyahByAyah !== false;
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = playbackRate;
@@ -128,6 +153,15 @@ export function QuranView({
     (surahNum: number, rId: string) => {
       const audio = audioRef.current;
       if (!audio) return;
+      if (!isSurahAvailableForReciter(rId, surahNum)) {
+        const rec = RECITERS.find((r) => r.id === rId);
+        const firstSurah = ALL_SURAHS.find((s) => s.number === getFirstAvailableSurah(rId));
+        setIsPlaying(false);
+        setAudioError(
+          `لا تتوفر هذه السورة للشيخ ${rec?.name ?? ''} — تبدأ التسجيلات المتاحة من سورة ${firstSurah?.name ?? 'البقرة'}.`
+        );
+        return;
+      }
       setAudioError(null);
       setPlayingIdx(null);
       const targetUrl = getFullSurahAudioUrl(rId, surahNum);
@@ -152,11 +186,21 @@ export function QuranView({
     (idx: number) => {
       const target = ayahs[idx];
       if (!target || !audioRef.current) return;
+      if (activeReciter.supportsAyahByAyah === false) {
+        setAudioMode('full');
+        if (selectedSurah) playFullSurah(selectedSurah.number, reciterId);
+        return;
+      }
       setAudioMode('ayah');
       setAudioError(null);
       setPlayingIdx(idx);
       setActiveAyah(target);
-      audioRef.current.src = getAyahAudioUrl(reciterId, target.number);
+      audioRef.current.src = getAyahAudioUrl(
+        reciterId,
+        target.number,
+        selectedSurah?.number,
+        target.numberInSurah
+      );
       audioRef.current.playbackRate = playbackRate;
       audioRef.current
         .play()
@@ -172,7 +216,7 @@ export function QuranView({
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     },
-    [ayahs, reciterId, playbackRate]
+    [ayahs, reciterId, playbackRate, activeReciter.supportsAyahByAyah, selectedSurah, playFullSurah]
   );
 
   const handleTogglePlay = () => {
@@ -216,8 +260,13 @@ export function QuranView({
   };
 
   useEffect(() => {
+    const nextReciter = RECITERS.find((r) => r.id === reciterId);
+    if (nextReciter?.supportsAyahByAyah === false && audioMode === 'ayah') {
+      setAudioMode('full');
+    }
+    setAudioError(null);
     if (!selectedSurah || !isPlaying) return;
-    if (audioMode === 'full') {
+    if (nextReciter?.supportsAyahByAyah === false || audioMode === 'full') {
       playFullSurah(selectedSurah.number, reciterId);
     } else if (playingIdx !== null) {
       playAyahAtIndex(playingIdx);
@@ -449,8 +498,8 @@ export function QuranView({
               setIsPlaying(false);
             }
           } else {
-            if (autoNextSurah && selectedSurah.number < 114) {
-              const nextNum = selectedSurah.number + 1;
+            const nextNum = getNextAvailableSurah(reciterId, selectedSurah.number);
+            if (autoNextSurah && nextNum !== null) {
               setSelectedSurahNum(nextNum);
               setTimeout(() => playFullSurah(nextNum, reciterId), 250);
             } else {
@@ -655,7 +704,7 @@ export function QuranView({
                   className="flex-1 px-3 py-2.5 rounded-md bg-[#0D4A3A] dark:bg-[#D4AF5A] text-[#FAF7F0] dark:text-[#0B1219] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>تلاوة الآية</span>
+                  <span>{supportsAyahMode ? 'تلاوة الآية' : 'تشغيل السورة'}</span>
                 </button>
                 <button
                   type="button"
@@ -740,7 +789,13 @@ export function QuranView({
                 <button
                   type="button"
                   onClick={() => handleSwitchMode('ayah')}
-                  className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer ${
+                  disabled={!supportsAyahMode}
+                  title={
+                    supportsAyahMode
+                      ? 'تشغيل آية بآية'
+                      : 'التسجيل المتاح لهذا القارئ بنظام السورة الكاملة'
+                  }
+                  className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                     audioMode === 'ayah'
                       ? 'bg-[#FFFFFF] dark:bg-[#1D2B38] text-[#0D4A3A] dark:text-[#D4AF5A] shadow-sm'
                       : 'text-[#57635C] dark:text-[#9AA7B4]'
@@ -757,13 +812,22 @@ export function QuranView({
                   id="reciter-select"
                   value={reciterId}
                   onChange={(e) => setReciterId(e.target.value)}
-                  className="appearance-none h-9 pr-8 pl-8 rounded-md border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] text-xs text-[#17201C] dark:text-[#F1EDE4] cursor-pointer"
+                  className="appearance-none h-9 pr-8 pl-8 rounded-md border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] text-xs text-[#17201C] dark:text-[#F1EDE4] cursor-pointer max-w-[235px]"
                 >
-                  {RECITERS.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
+                  <optgroup label={`المصحف المرتل الكامل (${murattalReciters.length} قراء)`}>
+                    {murattalReciters.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label={`تلاوات مجودة ونادرة (${archivalReciters.length} قراء)`}>
+                    {archivalReciters.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({r.availableSurahs?.length ?? 0} سورة)
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-[#57635C] dark:text-[#9AA7B4] absolute left-2 pointer-events-none" />
               </div>
@@ -851,6 +915,19 @@ export function QuranView({
               )}
               {audioError && (
                 <span className="text-[#9A3412] dark:text-[#F59E0B]">{audioError}</span>
+              )}
+              {!isCurrentSurahAvailable && !audioError && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = getFirstAvailableSurah(reciterId);
+                    setSelectedSurahNum(target);
+                    setTimeout(() => playFullSurah(target, reciterId), 250);
+                  }}
+                  className="px-2.5 py-1 rounded border border-[#A67C32]/60 text-[#A67C32] dark:text-[#D4AF5A] hover:bg-[#FAF7F0] dark:hover:bg-[#1D2B38] whitespace-nowrap cursor-pointer"
+                >
+                  انتقل لأول سورة متاحة
+                </button>
               )}
             </div>
           </div>

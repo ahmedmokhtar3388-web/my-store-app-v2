@@ -40,6 +40,10 @@ export interface Reciter {
   name: string;
   style: string;
   fullSurahBaseUrl: string;
+  everyAyahFolder?: string;
+  availableSurahs?: number[];
+  surahUrlMap?: Record<number, string>;
+  supportsAyahByAyah?: boolean;
 }
 
 export interface Bookmark {
