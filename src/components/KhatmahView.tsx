@@ -90,31 +90,12 @@ export function KhatmahView({
     });
   }, [searchText, filterMode, memorizedMap]);
 
-  const handleToggleReminderEnabled = async () => {
+  const handleToggleReminderEnabled = () => {
     const nextEnabled = !khatmahReminder.enabled;
-    setNotifFeedback(null);
     onUpdateReminder({ enabled: nextEnabled, lastNotifiedDate: null });
-
-    if (nextEnabled && typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission === 'default') {
-        try {
-          const perm = await Notification.requestPermission();
-          if (perm === 'granted') {
-            setNotifFeedback('تم تفعيل إشعارات المتصفح اليومية بنجاح.');
-          } else {
-            setNotifFeedback('سيصلك التنبيه داخل المنصة في الوقت المحدد.');
-          }
-        } catch {
-          setNotifFeedback('سيصلك التنبيه داخل المنصة في الوقت المحدد.');
-        }
-      } else if (Notification.permission === 'granted') {
-        setNotifFeedback('التذكير اليومي مفعّل عبر إشعارات المتصفح وداخل المنصة.');
-      } else {
-        setNotifFeedback('إشعارات المتصفح موقوفة، سيظهر لك التذكير داخل المنصة في موعده.');
-      }
-    } else if (nextEnabled) {
-      setNotifFeedback('تم تفعيل التذكير اليومي داخل المنصة.');
-    }
+    setNotifFeedback(
+      nextEnabled ? 'تم تفعيل التذكير اليومي داخل المنصة في الوقت المحدد.' : null
+    );
   };
 
   const handleDownloadIcs = () => {

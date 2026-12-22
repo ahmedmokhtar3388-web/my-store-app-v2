@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 
 interface SafeImageProps {
@@ -7,6 +7,7 @@ interface SafeImageProps {
   className?: string;
   fallbackTone?: string;
   fallbackLabel?: string;
+  loading?: 'lazy' | 'eager';
 }
 
 export function SafeImage({
@@ -15,8 +16,13 @@ export function SafeImage({
   className = '',
   fallbackTone = '#0D4A3A',
   fallbackLabel,
+  loading = 'lazy',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     return (
@@ -46,6 +52,7 @@ export function SafeImage({
     <img
       src={src}
       alt={alt}
+      loading={loading}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

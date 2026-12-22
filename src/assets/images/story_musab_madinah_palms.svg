@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="dawnSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#174d44"/>
+      <stop offset="46%" stop-color="#4e8c77"/>
+      <stop offset="78%" stop-color="#e9c88a"/>
+      <stop offset="100%" stop-color="#f9e6ba"/>
+    </linearGradient>
+    <radialGradient id="morningSun" cx="50%" cy="68%" r="34%">
+      <stop offset="0%" stop-color="#fff8de" stop-opacity="0.95"/>
+      <stop offset="42%" stop-color="#f2cd7a" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f9e6ba" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9a56e"/>
+      <stop offset="100%" stop-color="#8b693c"/>
+    </linearGradient>
+    <linearGradient id="path" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8d09f"/>
+      <stop offset="100%" stop-color="#aa8550"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#dawnSky)"/>
+  <rect width="1280" height="720" fill="url(#morningSun)"/>
+  <circle cx="640" cy="492" r="56" fill="#fff7d9" opacity="0.92"/>
+  <!-- Soft distant volcanic mountains of Madinah -->
+  <path d="M0 470 Q170 398 340 448 T680 432 T1010 422 T1280 462 L1280 720 L0 720 Z" fill="#6d7863" opacity="0.65"/>
+  <!-- Gentle golden oasis ground -->
+  <path d="M0 510 Q320 474 640 500 T1280 486 L1280 720 L0 720 Z" fill="url(#dune)"/>
+  <!-- Serene pathway leading toward Madinah sunrise -->
+  <path d="M610 500 Q595 572 480 720 L800 720 Q685 572 670 500 Z" fill="url(#path)"/>
+  <!-- Lush palm groves framing both sides (Madinah welcoming oasis) -->
+  <g fill="#0f3d32">
+    <!-- Left palm cluster -->
+    <rect x="192" y="250" width="18" height="310" rx="6" transform="rotate(-4 192 250)"/>
+    <path d="M196 254 Q118 205 68 258 Q138 228 196 254 Z"/>
+    <path d="M196 254 Q130 165 92 162 Q150 202 196 254 Z"/>
+    <path d="M196 254 Q268 188 320 220 Q258 212 196 254 Z"/>
+    <path d="M196 254 Q276 238 338 292 Q264 260 196 254 Z"/>
+    <path d="M196 254 Q192 162 238 148 Q212 200 196 254 Z"/>
+    <rect x="334" y="346" width="12" height="205" rx="4" transform="rotate(3 334 346)"/>
+    <path d="M342 350 Q282 316 246 350 Q296 332 342 350 Z"/>
+    <path d="M342 350 Q398 310 432 344 Q388 328 342 350 Z"/>
+    <path d="M342 350 Q320 286 300 286 Q324 316 342 350 Z"/>
+    <!-- Right palm cluster -->
+    <rect x="1072" y="242" width="18" height="325" rx="6" transform="rotate(4 1072 242)"/>
+    <path d="M1084 248 Q1160 198 1212 252 Q1142 222 1084 248 Z"/>
+    <path d="M1084 248 Q1152 158 1188 158 Q1132 198 1084 248 Z"/>
+    <path d="M1084 248 Q1010 182 958 214 Q1022 208 1084 248 Z"/>
+    <path d="M1084 248 Q1002 232 940 288 Q1016 256 1084 248 Z"/>
+    <path d="M1084 248 Q1082 154 1038 144 Q1066 196 1084 248 Z"/>
+    <rect x="928" y="352" width="12" height="202" rx="4" transform="rotate(-3 928 352)"/>
+    <path d="M930 356 Q874 322 838 356 Q886 338 930 356 Z"/>
+    <path d="M930 356 Q988 316 1022 350 Q978 334 930 356 Z"/>
+  </g>
+  <!-- Peaceful mud-brick archway courtyard edge -->
+  <path d="M0 572 Q180 544 352 602 L380 720 L0 720 Z" fill="#18382e"/>
+  <path d="M1280 570 Q1100 540 924 600 L900 720 L1280 720 Z" fill="#18382e"/>
+  <rect x="28" y="28" width="1224" height="664" fill="none" stroke="#faf7f0" stroke-opacity="0.28" stroke-width="1.5"/>
+</svg>

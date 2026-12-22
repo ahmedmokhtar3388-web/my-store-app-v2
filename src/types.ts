@@ -8,7 +8,8 @@ export type SectionId =
   | 'oasis'
   | 'media'
   | 'stories'
-  | 'library';
+  | 'library'
+  | 'cards';
 
 export interface SurahMeta {
   number: number;
@@ -252,4 +253,48 @@ export interface AllahName {
   number: number;
   name: string;
   meaning: string;
+}
+
+export type GreetingCardCategory = 'ramadan' | 'eid' | 'friday' | 'general';
+
+export type GreetingCardSize = 'square' | 'story';
+
+export type GreetingCardNameColor = 'gold' | 'white' | 'black';
+
+export type GreetingCardNameFont = 'amiri-bold' | 'amiri-classic' | 'cairo';
+
+export type GreetingCardThemeId = 'original' | 'royal-emerald' | 'midnight-navy' | 'warm-ivory';
+
+export type GreetingCardMotif =
+  | 'lantern'
+  | 'arch'
+  | 'filigree'
+  | 'rosette'
+  | 'mihrab'
+  | 'sunburst'
+  | 'lattice'
+  | 'arabesque';
+
+export interface GreetingCardPalette {
+  bgTop: string;
+  bgBottom: string;
+  bgRadial: string;
+  border: string;
+  accent: string;
+  text: string;
+  muted: string;
+  watermark: string;
+}
+
+export interface GreetingCard {
+  id: string;
+  title: string;
+  kicker: string;
+  category: GreetingCardCategory;
+  text: string;
+  reference: string;
+  motif: GreetingCardMotif;
+  palette: GreetingCardPalette;
+  defaultNameColor: GreetingCardNameColor;
+  isLight?: boolean;
 }

@@ -21,6 +21,7 @@ import { OasisView } from './components/OasisView';
 import { MediaView } from './components/MediaView';
 import { StoriesView } from './components/StoriesView';
 import { LibraryView } from './components/LibraryView';
+import { GreetingCardsView } from './components/GreetingCardsView';
 
 export default function App() {
   const {
@@ -92,9 +93,10 @@ export default function App() {
     return () => clearInterval(id);
   }, [sleepSecondsLeft]);
 
-  // Check local daily Khatmah reminder every 20 seconds
+  // Local daily Khatmah reminder scheduler
   useEffect(() => {
     if (!khatmahReminder.enabled) return;
+
     const check = () => {
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, '0');
@@ -109,16 +111,6 @@ export default function App() {
       ) {
         updateKhatmahReminder({ lastNotifiedDate: today });
         setReminderBannerOpen(true);
-
-        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-          try {
-            new Notification(khatmahReminder.dailyLabel || 'موعد ورد القرآن اليومي', {
-              body: 'حان موعد وردك اليومي من القرآن الكريم في منصة مشكاة.',
-            });
-          } catch {
-            // ignore notification errors
-          }
-        }
       }
     };
 
@@ -130,7 +122,6 @@ export default function App() {
     khatmahReminder.time,
     khatmahReminder.lastNotifiedDate,
     khatmahReminder.completedDays,
-    khatmahReminder.dailyLabel,
     updateKhatmahReminder,
   ]);
 
@@ -408,6 +399,8 @@ export default function App() {
         {activeSection === 'library' && (
           <LibraryView books={db.books} initialBookId={bookTarget} />
         )}
+
+        {activeSection === 'cards' && <GreetingCardsView />}
       </main>
 
       <Footer onNavigate={navigateClean} />

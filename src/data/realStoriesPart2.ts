@@ -1,5 +1,15 @@
 import { Story } from '../types';
 
+const STORY_CAVE_IMAGE = '/src/assets/images/story_olive_cave_1797942385089.jpg';
+const STORY_KHIDR_IMAGE = '/src/assets/images/story_khidr_two_seas_1797942703060.jpg';
+const STORY_UKHDUD_IMAGE = '/src/assets/images/story_ukhdud_embers.svg';
+const STORY_DHULQARNAYN_IMAGE = '/src/assets/images/story_dhulqarnayn_peaks_1797942702741.jpg';
+const STORY_UMAR_IMAGE = '/src/assets/images/story_umar_night_hearth.svg';
+const STORY_KHALID_IMAGE = '/src/assets/images/story_khalid_yarmouk.svg';
+const STORY_THREE_CAVE_IMAGE = '/src/assets/images/story_three_cave_rock_1797942705237.jpg';
+const STORY_BILAL_IMAGE = '/src/assets/images/story_bilal_dawn_sky_1797942704243.jpg';
+const STORY_LANTERN_IMAGE = '/src/assets/images/story_lantern_manuscripts_1797942386229.jpg';
+
 export const OTHER_LONG_STORIES: Story[] = [
   {
     id: 'st-kahf-long',
@@ -7,6 +17,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص القرآن',
     excerpt:
       'القصة الكاملة لفتية آمنوا بربهم وسط مدينة غارقة في الشرك، فهجروا القصور إلى كهف بسيط وأنامهم الله ثلاث مئة وتسع سنين ليكونوا آيةً على البعث واليقين.',
+    coverImage: STORY_CAVE_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-16',
     source: 'القرآن الكريم — سورة الكهف (وتفسير الطبري وابن كثير)',
@@ -44,6 +55,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص القرآن',
     excerpt:
       'قصة التواضع في طلب العلم ورحلة السفينة والغلام والجدار، حيث يكشف الله لموسى عليه السلام أن ما نكرهه من الأقدار قد يحمل في طياته أعظم الرحمة.',
+    coverImage: STORY_KHIDR_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-15',
     source: 'القرآن الكريم — سورة الكهف وصحيح البخاري',
@@ -81,6 +93,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص القرآن',
     excerpt:
       'القصة النبوية الكاملة للغلام والراهب والساحر، وكيف استطاع فتى صغير بصدق إيمانه أن يهدي مدينة بأكملها ثم يثبت أهل الإيمان أمام أخدود النار.',
+    coverImage: STORY_UKHDUD_IMAGE,
     readMinutes: 11,
     createdAt: '2026-12-14',
     source: 'صحيح مسلم وسورة البروج في القرآن الكريم',
@@ -118,6 +131,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص القرآن',
     excerpt:
       'رحلة القائد المؤمن العادل في مشارق الأرض ومغاربها، ومعاملته للأمم بالرحمة، وبناؤه للسد المنيع من زبر الحديد والنحاس المذاب لحماية المستضعفين.',
+    coverImage: STORY_DHULQARNAYN_IMAGE,
     readMinutes: 10,
     createdAt: '2026-12-13',
     source: 'القرآن الكريم — سورة الكهف',
@@ -148,6 +162,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص الصحابة',
     excerpt:
       'محطات خالدة من حياة ثاني الخلفاء الراشدين: إسلامه، هجرته، عام الرمادة، تفقد المدينة ليلًا، قصة الأم التي تغلي الحجارة لأطفالها، وعهده في بيت المقدس.',
+    coverImage: STORY_UMAR_IMAGE,
     readMinutes: 14,
     createdAt: '2026-12-12',
     source: 'البداية والنهاية لابن كثير وصفة الصفوة لابن الجوزي',
@@ -184,6 +199,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص الصحابة',
     excerpt:
       'القائد الذي لم يُهزم في معركة قط: عبقرية اليرموك، إنقاذ الجيش في مؤتة، لحظة الإخلاص عند عزله عن القيادة، ووفاته على فراشه شوقًا إلى الشهادة.',
+    coverImage: STORY_KHALID_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-11',
     source: 'سير أعلام النبلاء للذهبي والبداية والنهاية لابن كثير',
@@ -218,6 +234,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'مواقف وعبر',
     excerpt:
       'القصة النبوية الصحيحة الكاملة للثلاثة الذين لجأوا إلى غار فأغلقته صخرة عظيمة، فما نفعهم إلا صدق نيتهم في بر الوالدين والعفة وأداء الأمانة.',
+    coverImage: STORY_THREE_CAVE_IMAGE,
     readMinutes: 10,
     createdAt: '2026-12-10',
     source: 'صحيح البخاري وصحيح مسلم (حديث عبد الله بن عمر رضي الله عنهما)',
@@ -253,6 +270,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص الصحابة',
     excerpt:
       'من أغلال العبودية وحرارة الصخور في صحراء مكة إلى صوت الأذان الأول فوق ظهر الكعبة المشرفة يوم الفتح، ووداعه المؤثر بعد رحيل النبي ﷺ.',
+    coverImage: STORY_BILAL_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-09',
     source: 'سير أعلام النبلاء للذهبي والإصابة لابن حجر',
@@ -289,6 +307,7 @@ export const OTHER_LONG_STORIES: Story[] = [
     category: 'قصص التابعين',
     excerpt:
       'قصة التحول العظيم من حياة القصور والعطور إلى الزهد والعدل والورع في عامين ونصف فقط، وكيف أعاد سيرة جده الفاروق حتى فاض بيت المال بالبركة.',
+    coverImage: STORY_LANTERN_IMAGE,
     readMinutes: 13,
     createdAt: '2026-12-08',
     source: 'سيرة عمر بن عبد العزيز لابن الجوزي وتاريخ الخلفاء للسيوطي',

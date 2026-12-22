@@ -2591,13 +2591,44 @@ const RAW_REAL_BOOKS: Omit<Book, 'sampleChapters'>[] = [
   }
 ];
 
+// Identifiers whose Archive.org cover endpoint returns a generic PNG icon or <4KB placeholder.
+const ARCHIVE_PLACEHOLDER_IDS = new Set<string>([
+  'Qasas.alanbyaa_201510',
+  'ghiloufik_gmail_20161115',
+  'waq5776_906',
+  'FETULBRerhSahElBur08IbnHaderElAsqlan34073948',
+  'zadalmaad',
+  'mukhtasaraljamifiseerah',
+  'Al_Asna',
+  'MokhtasarFikh',
+  'NafhuTibFiGhusnAndalus',
+  'sameh335_gmail_20160917',
+  'TarbiyaQotb',
+  '12_20200416',
+  'mft37',
+]);
+
+function getArchiveCoverUrl(externalUrl?: string): string | undefined {
+  if (!externalUrl || !externalUrl.startsWith('https://archive.org/details/')) {
+    return undefined;
+  }
+  const id = externalUrl.replace('https://archive.org/details/', '').trim();
+  if (!id || ARCHIVE_PLACEHOLDER_IDS.has(id)) {
+    return undefined;
+  }
+  return `https://archive.org/services/img/${id}`;
+}
+
 export const REAL_BOOKS: Book[] = RAW_REAL_BOOKS.map((book) => {
+  const realCover = getArchiveCoverUrl(book.externalUrl);
   const isTafsir = book.title.includes('تيسير الكريم الرحمن') || book.title.includes('تفسير السعدي');
   const isSeerah = book.title.includes('الرحيق المختوم');
+  const coverImage =
+    realCover ??
+    (isTafsir ? BOOK_TAFSIR_IMAGE : isSeerah ? BOOK_SEERAH_IMAGE : undefined);
   return {
     ...book,
-    ...(isTafsir ? { coverImage: BOOK_TAFSIR_IMAGE } : {}),
-    ...(isSeerah ? { coverImage: BOOK_SEERAH_IMAGE } : {}),
+    ...(coverImage ? { coverImage } : {}),
     sampleChapters: [],
   };
 });

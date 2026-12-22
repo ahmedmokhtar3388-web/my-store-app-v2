@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c4e4a"/>
+      <stop offset="48%" stop-color="#879e79"/>
+      <stop offset="78%" stop-color="#f2cd7a"/>
+      <stop offset="100%" stop-color="#fbeab6"/>
+    </linearGradient>
+    <radialGradient id="coinGlow" cx="50%" cy="66%" r="28%">
+      <stop offset="0%" stop-color="#ffe89e" stop-opacity="0.88"/>
+      <stop offset="45%" stop-color="#e5ae45" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#7c5624" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="soil1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c542e"/>
+      <stop offset="100%" stop-color="#472d16"/>
+    </linearGradient>
+    <linearGradient id="jar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d49354"/>
+      <stop offset="55%" stop-color="#9e5d2c"/>
+      <stop offset="100%" stop-color="#5d3214"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <circle cx="910" cy="316" r="54" fill="#fff6d6" opacity="0.88"/>
+  <!-- Rolling harvest hills -->
+  <path d="M0 398 Q240 330 520 392 T1060 368 T1280 392 L1280 720 L0 720 Z" fill="#9c8044"/>
+  <!-- Freshly plowed farmland furrows -->
+  <path d="M0 442 Q320 412 640 434 T1280 426 L1280 720 L0 720 Z" fill="url(#soil1)"/>
+  <g stroke="#3a2310" stroke-width="5" opacity="0.45" fill="none">
+    <path d="M0 492 Q360 472 640 492 T1280 482"/>
+    <path d="M0 546 Q360 522 640 546 T1280 536"/>
+    <path d="M0 606 Q360 580 640 606 T1280 596"/>
+    <path d="M0 672 Q360 644 640 672 T1280 662"/>
+  </g>
+  <!-- Warm glowing aura around unearthed jar of honesty -->
+  <rect width="1280" height="720" fill="url(#coinGlow)"/>
+  <!-- Antique clay amphora jar tilted in furrow -->
+  <g transform="translate(640,515) rotate(-14)">
+    <path d="M-56 -32 Q-82 28 -44 76 Q0 96 48 76 Q84 26 56 -32 Z" fill="url(#jar)"/>
+    <path d="M-36 -66 L36 -66 L44 -30 L-44 -30 Z" fill="#b8763c"/>
+    <ellipse cx="0" cy="-66" rx="40" ry="12" fill="#4f2a10"/>
+    <!-- Handles -->
+    <path d="M-40 -52 Q-74 -46 -62 -10" fill="none" stroke="#854b20" stroke-width="9" stroke-linecap="round"/>
+    <path d="M40 -52 Q74 -46 62 -10" fill="none" stroke="#854b20" stroke-width="9" stroke-linecap="round"/>
+    <!-- Gleaming golden dinars spilling gently -->
+    <g fill="#f7cf60" stroke="#a6721c" stroke-width="2">
+      <ellipse cx="14" cy="-68" rx="14" ry="7"/>
+      <ellipse cx="-14" cy="-66" rx="13" ry="6"/>
+      <ellipse cx="0" cy="-76" rx="13" ry="6"/>
+      <ellipse cx="-38" cy="-42" rx="11" ry="6"/>
+      <ellipse cx="-58" cy="-18" rx="12" ry="6"/>
+      <ellipse cx="-78" cy="14" rx="12" ry="6"/>
+      <ellipse cx="-92" cy="48" rx="12" ry="6"/>
+      <ellipse cx="-116" cy="54" rx="11" ry="5"/>
+      <ellipse cx="-68" cy="62" rx="11" ry="5"/>
+    </g>
+  </g>
+  <!-- Golden wheat stalks framing sides symbolizing barakah -->
+  <g stroke="#e5b84b" stroke-width="4" fill="#f3cd6c" stroke-linecap="round">
+    <path d="M128 720 Q168 560 220 412" fill="none"/>
+    <ellipse cx="212" cy="428" rx="10" ry="20" transform="rotate(24 212 428)"/>
+    <ellipse cx="222" cy="462" rx="10" ry="20" transform="rotate(-12 222 462)"/>
+    <ellipse cx="196" cy="472" rx="10" ry="18" transform="rotate(28 196 472)"/>
+    <path d="M74 720 Q108 588 136 462" fill="none"/>
+    <ellipse cx="132" cy="474" rx="9" ry="18" transform="rotate(16 132 474)"/>
+    <ellipse cx="142" cy="508" rx="9" ry="18" transform="rotate(-18 142 508)"/>
+    <path d="M1146 720 Q1106 560 1054 412" fill="none"/>
+    <ellipse cx="1062" cy="428" rx="10" ry="20" transform="rotate(-24 1062 428)"/>
+    <ellipse cx="1052" cy="462" rx="10" ry="20" transform="rotate(12 1052 462)"/>
+    <ellipse cx="1078" cy="472" rx="10" ry="18" transform="rotate(-28 1078 472)"/>
+    <path d="M1200 720 Q1166 588 1138 462" fill="none"/>
+    <ellipse cx="1142" cy="474" rx="9" ry="18" transform="rotate(-16 1142 474)"/>
+  </g>
+  <rect x="28" y="28" width="1224" height="664" fill="none" stroke="#d4af5a" stroke-opacity="0.24" stroke-width="1.5"/>
+</svg>

@@ -13,6 +13,7 @@ export function Footer({ onNavigate }: FooterProps) {
     { id: 'radio', label: 'الإذاعة الإسلامية' },
     { id: 'khatmah', label: 'متابعة الحفظ والختمة' },
     { id: 'oasis', label: 'واحة الإيمان' },
+    { id: 'cards', label: 'البطاقات والتهنئة' },
     { id: 'media', label: 'المرئيات' },
     { id: 'stories', label: 'القصص الدينية' },
     { id: 'library', label: 'المكتبة الإسلامية' },

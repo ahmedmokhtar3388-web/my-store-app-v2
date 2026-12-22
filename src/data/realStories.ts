@@ -1,5 +1,10 @@
 import { Story } from '../types';
 
+const STORY_YUSUF_WELL_IMAGE = '/src/assets/images/story_yusuf_well_stars_1797942702634.jpg';
+const STORY_NILE_IMAGE = '/src/assets/images/story_nile_dawn_1797942382652.jpg';
+const STORY_MAKKAH_IMAGE = '/src/assets/images/story_makkah_valley_1797942383382.jpg';
+const STORY_ARK_IMAGE = '/src/assets/images/story_ark_sea_dawn_1797942382482.jpg';
+const STORY_COURTYARD_IMAGE = '/src/assets/images/story_historic_courtyard_1797942385812.jpg';
 const STORY_DESERT_IMAGE = '/src/assets/images/story_desert_dusk_1797854699342.jpg';
 
 export const PROPHET_LONG_STORIES: Story[] = [
@@ -9,7 +14,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'رحلة إيمانية كاملة من رؤيا أحد عشر كوكبًا إلى غيابة الجب، فبيت العزيز، فالسجن الطويل، حتى التمكين على خزائن الأرض والعفو الجميل ولمّ الشمل مع يعقوب عليه السلام.',
-    coverImage: STORY_DESERT_IMAGE,
+    coverImage: STORY_YUSUF_WELL_IMAGE,
     readMinutes: 16,
     createdAt: '2026-12-22',
     source: 'القرآن الكريم — سورة يوسف كاملة (وتفسير ابن كثير والسعدي)',
@@ -77,6 +82,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'سيرة مفصلة لأكثر الأنبياء ذكرًا في القرآن: مولده في عام الذبح، نشأته في قصر فرعون، رحلته إلى مدين، التكليم في الوادي المقدس، الآيات التسع، ومعجزة فلق البحر العظيم.',
+    coverImage: STORY_NILE_IMAGE,
     readMinutes: 15,
     createdAt: '2026-12-21',
     source: 'القرآن الكريم — سور القصص وطه والشعراء والأعراف',
@@ -134,6 +140,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'سيرة أبي الأنبياء في بحثه عن الحق، وتحطيم الأصنام، ومعجزة النار الباردة، ومناظرة النمرود، ورحلة هاجر وزمزم، وابتلاء الذبيح، ورفع قواعد البيت الحرام.',
+    coverImage: STORY_MAKKAH_IMAGE,
     readMinutes: 14,
     createdAt: '2026-12-20',
     source: 'القرآن الكريم — سور الأنبياء وإبراهيم والصافات والبقرة',
@@ -180,6 +187,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'أول رسول يُبعث إلى أهل الأرض، دعا قومه ليلًا ونهارًا سرًا وجهارًا قرونًا طويلة، وصنع السفينة في اليابسة حتى فاض التنور ونجا المؤمنون على جبل الجودي.',
+    coverImage: STORY_ARK_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-19',
     source: 'القرآن الكريم — سور نوح وهود والمؤمنون والقمر',
@@ -218,6 +226,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'تفاصيل النعم التي سخرها الله لسليمان عليه السلام من الريح والجن ومنطق الطير، وحوار النملة، وتفقد الهدهد وخبر مملكة سبأ وإسلام الملكة بلقيس.',
+    coverImage: STORY_COURTYARD_IMAGE,
     readMinutes: 12,
     createdAt: '2026-12-18',
     source: 'القرآن الكريم — سورتا النمل وص',
@@ -254,6 +263,7 @@ export const PROPHET_LONG_STORIES: Story[] = [
     category: 'قصص الأنبياء',
     excerpt:
       'الابتلاء الذي ضرب به الله المثل في الصبر الإنساني: ذهاب المال والولد والصحة، وبقاء اللسان الرطب بالذكر، ثم لحظة الفرج والشفاء والعوض المضاعف.',
+    coverImage: STORY_DESERT_IMAGE,
     readMinutes: 10,
     createdAt: '2026-12-17',
     source: 'القرآن الكريم — سورتا الأنبياء وص (وتفسير ابن كثير)',

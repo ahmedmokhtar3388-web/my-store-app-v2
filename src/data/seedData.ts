@@ -17,7 +17,9 @@ export const SCHOLAR_ONE_IMAGE = '/src/assets/images/scholar_portrait_one_179785
 export const SCHOLAR_TWO_IMAGE = '/src/assets/images/scholar_portrait_two_1797854697382.jpg';
 export const BOOK_TAFSIR_IMAGE = '/src/assets/images/book_cover_tafsir_1797854697314.jpg';
 export const BOOK_SEERAH_IMAGE = '/src/assets/images/book_cover_seerah_1797854698790.jpg';
-export const STORY_DESERT_IMAGE = '/src/assets/images/story_desert_dusk_1797854699342.jpg';
+export const STORY_YUNUS_IMAGE = '/src/assets/images/story_yunus_night_sea_1797942704209.jpg';
+export const STORY_MUSAB_IMAGE = '/src/assets/images/story_musab_madinah_palms.svg';
+export const STORY_AMANAH_IMAGE = '/src/assets/images/story_amanah_wheat_gold.svg';
 
 export const DAILY_CONTENT = {
   ayah: {
@@ -937,6 +939,7 @@ export const SEED_DATABASE: AppDatabase = {
       title: 'نبي الله يونس عليه السلام ودعاء الظلمات',
       category: 'قصص الأنبياء',
       excerpt: 'كيف أخرج الله نبيه من ظلمات البحر والليل وبطن الحوت بكلمة التوحيد والاعتراف الصادق.',
+      coverImage: STORY_YUNUS_IMAGE,
       readMinutes: 6,
       createdAt: '2026-12-07',
       source: 'القرآن الكريم — سورتا الأنبياء والصافات',
@@ -953,6 +956,7 @@ export const SEED_DATABASE: AppDatabase = {
       title: 'مصعب بن عمير: أول سفير في الإسلام',
       category: 'قصص الصحابة',
       excerpt: 'الفتى المترف الذي ترك نعيم قريش ليحمل رسالة الهداية إلى المدينة المنورة فيفتح القلوب بالرفق.',
+      coverImage: STORY_MUSAB_IMAGE,
       readMinutes: 7,
       createdAt: '2026-12-02',
       source: 'سير أعلام النبلاء للذهبي والإصابة لابن حجر',
@@ -969,6 +973,7 @@ export const SEED_DATABASE: AppDatabase = {
       title: 'بركة الأمانة في دنانير الذهب',
       category: 'مواقف وعبر',
       excerpt: 'تاجران تبايعا أرضًا فوجد أحدهما جرة ذهب، فتنازعا على إعطائها للآخر خشية أكل الحرام.',
+      coverImage: STORY_AMANAH_IMAGE,
       readMinutes: 4,
       createdAt: '2026-11-18',
       source: 'صحيح البخاري وصحيح مسلم',

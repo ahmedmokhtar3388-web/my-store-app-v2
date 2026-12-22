@@ -7,15 +7,19 @@ import {
   HeartHandshake,
   Library,
   MapPin,
+  Palette,
   Play,
   Radio,
+  RefreshCw,
   ScrollText,
   Search,
   Sparkles,
   Target,
 } from 'lucide-react';
 import { AppDatabase, PrayerCity, SectionId, VideoEpisode } from '../types';
-import { DAILY_CONTENT, HERO_IMAGE_PATH } from '../data/seedData';
+import { HERO_IMAGE_PATH } from '../data/seedData';
+import { getTodayKey } from '../utils/khatmah';
+import { getDailySelection } from '../utils/dailyPicks';
 import {
   calculatePrayerTimes,
   formatRemainingArabic,
@@ -23,6 +27,7 @@ import {
   PRESET_CITIES,
 } from '../utils/prayerTimes';
 import { SafeImage } from './SafeImage';
+import { RamadanCountdownBar } from './RamadanCountdownBar';
 
 interface HomeViewProps {
   db: AppDatabase;
@@ -45,11 +50,18 @@ export function HomeView({
   const [geoCity, setGeoCity] = useState<PrayerCity | null>(null);
   const [geoStatus, setGeoStatus] = useState<'idle' | 'locating' | 'error'>('idle');
   const [nowTick, setNowTick] = useState(() => new Date());
+  const [pickOffset, setPickOffset] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => setNowTick(new Date()), 60_000);
     return () => clearInterval(id);
   }, []);
+
+  const todayKey = getTodayKey(nowTick);
+  const dailySelection = useMemo(
+    () => getDailySelection(todayKey, pickOffset),
+    [todayKey, pickOffset]
+  );
 
   const activeCity = useMemo(() => {
     if (selectedCityId === 'geo' && geoCity) return geoCity;
@@ -162,6 +174,13 @@ export function HomeView({
       icon: <Library className="w-5 h-5" strokeWidth={1.6} />,
     },
     {
+      id: 'cards',
+      title: 'بطاقات مشكاة والتهنئة',
+      meta: '20 تصميمًا · تخصيص فوري',
+      desc: 'صمّم بطاقات رمضان والأعياد ويوم الجمعة باسمك وحمّلها بدقة عالية للمشاركة.',
+      icon: <Palette className="w-5 h-5" strokeWidth={1.6} />,
+    },
+    {
       id: 'media',
       title: 'المرئيات والدروس',
       meta: `${db.scholars.length} علماء · ${db.episodes.length} حلقة`,
@@ -171,7 +190,9 @@ export function HomeView({
   ];
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 space-y-14 sm:space-y-20">
+    <>
+      <RamadanCountdownBar />
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 space-y-14 sm:space-y-20">
       {/* Hero Split */}
       <section className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
@@ -236,12 +257,12 @@ export function HomeView({
           <div className="absolute inset-0 bg-gradient-to-t from-[#081512]/80 via-[#081512]/15 to-transparent" />
           <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8 text-[#FAF7F0]">
             <p className="font-amiri text-2xl sm:text-3xl leading-relaxed">
-              ﴿ {DAILY_CONTENT.ayah.text} ﴾
+              ﴿{'\u00A0'}{dailySelection.ayah.text}{'\u00A0'}﴾
             </p>
             <div className="mt-2 flex items-center gap-2 text-xs text-[#E5D7B8]">
-              <span>{DAILY_CONTENT.ayah.surah}</span>
+              <span>{dailySelection.ayah.surah}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">آية {DAILY_CONTENT.ayah.ayahNumber}</span>
+              <span className="tabular-nums">آية {dailySelection.ayah.ayahNumber}</span>
             </div>
           </div>
         </div>
@@ -321,13 +342,42 @@ export function HomeView({
 
       {/* Daily Reflections Trio */}
       <section className="space-y-6">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-4">
-          <h2 className="font-amiri text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
-            مختارات اليوم
-          </h2>
-          <span className="text-xs text-[#57635C] dark:text-[#9AA7B4]">
-            زاد يومي من الوحي والأثر
-          </span>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-4">
+          <div>
+            <h2 className="font-amiri text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
+              مختارات اليوم
+            </h2>
+            <p className="text-xs text-[#57635C] dark:text-[#9AA7B4] mt-1">
+              {pickOffset === 0
+                ? `تتجدد تلقائيًا يوميًا · ${dailySelection.hijriDateLabel || dailySelection.gregorianDateLabel}`
+                : 'تصفح مختارات إضافية من الوحي والأثر'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {pickOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPickOffset(0);
+                  setShowTafsir(false);
+                }}
+                className="px-3 py-1.5 rounded-md border border-[#E2D8C5] dark:border-[#233242] text-xs text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4] cursor-pointer"
+              >
+                اختيار اليوم
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setPickOffset((prev) => prev + 1);
+                setShowTafsir(false);
+              }}
+              className="px-3.5 py-1.5 rounded-md bg-[#E8F0EC] dark:bg-[#122923] text-[#0D4A3A] dark:text-[#3AA37E] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>تجديد المختارات</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6 items-stretch">
@@ -336,14 +386,14 @@ export function HomeView({
             <div>
               <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
                 <span>آية اليوم</span>
-                <span>{DAILY_CONTENT.ayah.surah} · {DAILY_CONTENT.ayah.ayahNumber}</span>
+                <span>{dailySelection.ayah.surah} · {dailySelection.ayah.ayahNumber}</span>
               </div>
               <p className="font-amiri text-2xl sm:text-[26px] leading-[1.9] text-[#0D4A3A] dark:text-[#F1EDE4]">
-                ﴿ {DAILY_CONTENT.ayah.text} ﴾
+                ﴿{'\u00A0'}{dailySelection.ayah.text}{'\u00A0'}﴾
               </p>
               {showTafsir && (
                 <p className="mt-4 pt-4 border-t border-[#E2D8C5] dark:border-[#233242] text-sm text-[#57635C] dark:text-[#9AA7B4] leading-[1.85]">
-                  {DAILY_CONTENT.ayah.tafsir}
+                  {dailySelection.ayah.tafsir}
                 </p>
               )}
             </div>
@@ -357,7 +407,7 @@ export function HomeView({
               </button>
               <button
                 type="button"
-                onClick={() => onOpenSurah(DAILY_CONTENT.ayah.surahNumber)}
+                onClick={() => onOpenSurah(dailySelection.ayah.surahNumber)}
                 className="text-xs text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4] cursor-pointer"
               >
                 فتح السورة
@@ -370,14 +420,14 @@ export function HomeView({
             <div>
               <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
                 <span>حديث اليوم</span>
-                <span>{DAILY_CONTENT.hadith.narrator}</span>
+                <span>{dailySelection.hadith.narrator}</span>
               </div>
               <p className="font-amiri text-xl sm:text-[22px] leading-[1.9] text-[#17201C] dark:text-[#F1EDE4]">
-                {DAILY_CONTENT.hadith.text}
+                {dailySelection.hadith.text}
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#E2D8C5]/70 dark:border-[#233242] text-xs text-[#57635C] dark:text-[#9AA7B4] leading-relaxed">
-              {DAILY_CONTENT.hadith.benefit}
+              {dailySelection.hadith.benefit}
             </div>
           </article>
 
@@ -386,13 +436,13 @@ export function HomeView({
             <div>
               <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
                 <span>دعاء مختار</span>
-                <span>{DAILY_CONTENT.dua.source}</span>
+                <span>{dailySelection.dua.source}</span>
               </div>
               <h3 className="text-sm font-bold text-[#0D4A3A] dark:text-[#3AA37E] mb-2">
-                {DAILY_CONTENT.dua.title}
+                {dailySelection.dua.title}
               </h3>
               <p className="font-amiri text-xl leading-[1.9] text-[#17201C] dark:text-[#F1EDE4]">
-                {DAILY_CONTENT.dua.text}
+                {dailySelection.dua.text}
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#E2D8C5]/70 dark:border-[#233242]">
@@ -512,6 +562,7 @@ export function HomeView({
           })}
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

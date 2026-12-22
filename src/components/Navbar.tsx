@@ -22,6 +22,7 @@ const PRIMARY_NAV_ITEMS: { id: SectionId; label: string }[] = [
 ];
 
 const MORE_NAV_ITEMS: { id: SectionId; label: string }[] = [
+  { id: 'cards', label: 'البطاقات والتهنئة' },
   { id: 'media', label: 'المرئيات والدروس' },
   { id: 'stories', label: 'القصص الدينية' },
   { id: 'library', label: 'المكتبة الإسلامية' },
@@ -29,6 +30,7 @@ const MORE_NAV_ITEMS: { id: SectionId; label: string }[] = [
 
 const ALL_MOBILE_ITEMS: { id: SectionId; label: string }[] = [
   ...PRIMARY_NAV_ITEMS,
+  { id: 'cards', label: 'البطاقات' },
   { id: 'media', label: 'المرئيات' },
   { id: 'stories', label: 'القصص' },
   { id: 'library', label: 'المكتبة' },

@@ -107,13 +107,22 @@ export function LibraryView({ books, initialBookId }: LibraryViewProps) {
 
         <div className="grid md:grid-cols-12 gap-8 bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-xl p-6 sm:p-10">
           <div className="md:col-span-4">
-            <div className="aspect-[3/4] rounded-lg overflow-hidden border border-[#E2D8C5] dark:border-[#233242] shadow-md">
+            <div
+              className={`aspect-[3/4] rounded-lg overflow-hidden border border-[#E2D8C5] dark:border-[#233242] shadow-md ${
+                detailBook.coverImage ? 'bg-[#F4EFE4] dark:bg-[#0D1620] flex items-center justify-center' : ''
+              }`}
+            >
               <SafeImage
                 src={detailBook.coverImage}
                 alt={`غلاف كتاب ${detailBook.title}`}
-                className="w-full h-full object-cover"
+                className={
+                  detailBook.coverImage
+                    ? 'w-full h-full object-contain'
+                    : 'w-full h-full object-cover'
+                }
                 fallbackTone={detailBook.coverTone}
                 fallbackLabel={detailBook.title}
+                loading="eager"
               />
             </div>
           </div>
@@ -385,11 +394,19 @@ export function LibraryView({ books, initialBookId }: LibraryViewProps) {
               onClick={() => setDetailBookId(book.id)}
               className="group text-right bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] rounded-xl overflow-hidden flex flex-col transition-colors cursor-pointer"
             >
-              <div className="aspect-[3/4] overflow-hidden border-b border-[#E2D8C5]/60 dark:border-[#233242]">
+              <div
+                className={`aspect-[3/4] overflow-hidden border-b border-[#E2D8C5]/60 dark:border-[#233242] ${
+                  book.coverImage ? 'bg-[#F4EFE4] dark:bg-[#0D1620] flex items-center justify-center' : ''
+                }`}
+              >
                 <SafeImage
                   src={book.coverImage}
                   alt={`غلاف كتاب ${book.title}`}
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  className={
+                    book.coverImage
+                      ? 'w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300'
+                      : 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300'
+                  }
                   fallbackTone={book.coverTone}
                   fallbackLabel={book.title}
                 />
