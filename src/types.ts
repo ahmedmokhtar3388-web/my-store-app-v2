@@ -302,3 +302,33 @@ export interface GreetingCard {
   defaultNameColor: GreetingCardNameColor;
   isLight?: boolean;
 }
+
+export type SalawatIntervalMinutes = 30 | 60 | 120;
+
+export interface SalawatFormula {
+  id: string;
+  title: string;
+  text: string;
+  reference: string;
+  virtue: string;
+  recommendedCount: number;
+  audioUrl?: string;
+  audioLabel?: string;
+  audioDuration?: string;
+}
+
+export interface SalawatStats {
+  total: number;
+  daily: number;
+  dailyDate: string; // YYYY-MM-DD
+}
+
+export interface SalawatReminderConfig {
+  enabled: boolean;
+  intervalMinutes: SalawatIntervalMinutes;
+  fridayReminderEnabled: boolean;
+  lastNotifiedAt: number | null; // epoch ms
+  selectedFormulaId: string;
+  hapticEnabled: boolean;
+}
+

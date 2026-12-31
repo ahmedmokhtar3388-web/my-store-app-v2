@@ -16,7 +16,14 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { AppDatabase, PrayerCity, SectionId, VideoEpisode } from '../types';
+import {
+  AppDatabase,
+  PrayerCity,
+  SalawatReminderConfig,
+  SalawatStats,
+  SectionId,
+  VideoEpisode,
+} from '../types';
 import { HERO_IMAGE_PATH } from '../data/seedData';
 import { getTodayKey } from '../utils/khatmah';
 import { getDailySelection } from '../utils/dailyPicks';
@@ -28,6 +35,7 @@ import {
 } from '../utils/prayerTimes';
 import { SafeImage } from './SafeImage';
 import { RamadanCountdownBar } from './RamadanCountdownBar';
+import { SalawatCard } from './SalawatCard';
 
 interface HomeViewProps {
   db: AppDatabase;
@@ -35,6 +43,12 @@ interface HomeViewProps {
   onOpenSearch: (initialQuery?: string) => void;
   onOpenSurah: (surahNumber: number) => void;
   onPlayEpisode: (episode: VideoEpisode) => void;
+  salawatStats: SalawatStats;
+  salawatReminder: SalawatReminderConfig;
+  onIncrementSalawat: (delta?: number) => void;
+  onResetSalawat: (scope: 'daily' | 'all') => void;
+  onUpdateSalawatReminder: (patch: Partial<SalawatReminderConfig>) => void;
+  onOpenSalawatFull: () => void;
 }
 
 export function HomeView({
@@ -43,6 +57,12 @@ export function HomeView({
   onOpenSearch,
   onOpenSurah,
   onPlayEpisode,
+  salawatStats,
+  salawatReminder,
+  onIncrementSalawat,
+  onResetSalawat,
+  onUpdateSalawatReminder,
+  onOpenSalawatFull,
 }: HomeViewProps) {
   const [heroSearch, setHeroSearch] = useState('');
   const [showTafsir, setShowTafsir] = useState(false);
@@ -339,6 +359,17 @@ export function HomeView({
           })}
         </div>
       </section>
+
+      {/* Salawat Featured Card */}
+      <SalawatCard
+        variant="home"
+        stats={salawatStats}
+        reminder={salawatReminder}
+        onIncrement={onIncrementSalawat}
+        onReset={onResetSalawat}
+        onUpdateReminder={onUpdateSalawatReminder}
+        onOpenFull={onOpenSalawatFull}
+      />
 
       {/* Daily Reflections Trio */}
       <section className="space-y-6">

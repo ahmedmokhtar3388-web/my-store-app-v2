@@ -3,10 +3,19 @@ import {
   AppDatabase,
   Bookmark,
   KhatmahReminderConfig,
+  SalawatReminderConfig,
+  SalawatStats,
   WatchHistoryEntry,
 } from '../types';
 import { SEED_DATABASE } from '../data/seedData';
 import { computeStreak, getTodayKey } from '../utils/khatmah';
+import {
+  DEFAULT_SALAWAT_REMINDER,
+  createEmptySalawatStats,
+  incrementSalawatStats,
+  normalizeSalawatStats,
+  resetSalawatStats,
+} from '../utils/salawat';
 
 const BOOKMARKS_KEY = 'mishkat_bookmarks_v1';
 const FAV_DUAS_KEY = 'mishkat_fav_duas_v1';
@@ -17,6 +26,8 @@ const REMINDER_KEY = 'mishkat_khatmah_reminder_v1';
 const FAV_RADIO_KEY = 'mishkat_fav_radio_v1';
 const TASBEEH_KEY = 'mishkat_tasbeeh_v1';
 const QUIZ_BEST_KEY = 'mishkat_quiz_best_v1';
+const SALAWAT_STATS_KEY = 'mishkat_salawat_stats_v1';
+const SALAWAT_REMINDER_KEY = 'mishkat_salawat_reminder_v1';
 
 const DEFAULT_REMINDER: KhatmahReminderConfig = {
   enabled: false,
@@ -73,6 +84,15 @@ export function useAppState() {
     return loaded.dailyDate === today ? loaded : { total: loaded.total || 0, daily: 0, dailyDate: today };
   });
   const [quizBestScore, setQuizBestScore] = useState<number>(() => loadJson(QUIZ_BEST_KEY, 0));
+  const [salawatStats, setSalawatStats] = useState<SalawatStats>(() => {
+    const today = getTodayKey();
+    const loaded = loadJson<Partial<SalawatStats> | null>(SALAWAT_STATS_KEY, null);
+    return normalizeSalawatStats(loaded ?? createEmptySalawatStats(today), today);
+  });
+  const [salawatReminder, setSalawatReminder] = useState<SalawatReminderConfig>(() => {
+    const loaded = loadJson<Partial<SalawatReminderConfig>>(SALAWAT_REMINDER_KEY, {});
+    return { ...DEFAULT_SALAWAT_REMINDER, ...loaded };
+  });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -148,6 +168,22 @@ export function useAppState() {
       // ignore
     }
   }, [quizBestScore]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SALAWAT_STATS_KEY, JSON.stringify(salawatStats));
+    } catch {
+      // ignore
+    }
+  }, [salawatStats]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SALAWAT_REMINDER_KEY, JSON.stringify(salawatReminder));
+    } catch {
+      // ignore
+    }
+  }, [salawatReminder]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -249,6 +285,20 @@ export function useAppState() {
     setQuizBestScore((prev) => (score > prev ? score : prev));
   }, []);
 
+  const incrementSalawat = useCallback((delta = 1) => {
+    const today = getTodayKey();
+    setSalawatStats((prev) => incrementSalawatStats(prev, today, delta));
+  }, []);
+
+  const resetSalawat = useCallback((scope: 'daily' | 'all') => {
+    const today = getTodayKey();
+    setSalawatStats((prev) => resetSalawatStats(prev, scope, today));
+  }, []);
+
+  const updateSalawatReminder = useCallback((patch: Partial<SalawatReminderConfig>) => {
+    setSalawatReminder((prev) => ({ ...prev, ...patch }));
+  }, []);
+
   return {
     theme,
     toggleTheme,
@@ -272,5 +322,10 @@ export function useAppState() {
     incrementTasbeeh,
     quizBestScore,
     recordQuizScore,
+    salawatStats,
+    incrementSalawat,
+    resetSalawat,
+    salawatReminder,
+    updateSalawatReminder,
   };
 }
