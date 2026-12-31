@@ -1,47 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, RotateCcw } from 'lucide-react';
-import {
-  DhikrItem,
-  SalawatReminderConfig,
-  SalawatStats,
-} from '../types';
+import { DhikrItem } from '../types';
 import { DHIKR_CATEGORIES } from '../data/seedData';
-import { SalawatCard } from './SalawatCard';
 
 interface AdhkarViewProps {
   adhkar: DhikrItem[];
   initialCategoryId?: string | null;
-  salawatStats: SalawatStats;
-  salawatReminder: SalawatReminderConfig;
-  onIncrementSalawat: (delta?: number) => void;
-  onResetSalawat: (scope: 'daily' | 'all') => void;
-  onUpdateSalawatReminder: (patch: Partial<SalawatReminderConfig>) => void;
 }
 
 export function AdhkarView({
   adhkar,
   initialCategoryId,
-  salawatStats,
-  salawatReminder,
-  onIncrementSalawat,
-  onResetSalawat,
-  onUpdateSalawatReminder,
 }: AdhkarViewProps) {
-  const [sectionTab, setSectionTab] = useState<'adhkar' | 'salawat'>(
-    initialCategoryId === 'salawat' ? 'salawat' : 'adhkar'
-  );
   const [selectedCatId, setSelectedCatId] = useState<string>(
-    initialCategoryId && initialCategoryId !== 'salawat' ? initialCategoryId : DHIKR_CATEGORIES[0].id
+    initialCategoryId && DHIKR_CATEGORIES.some((c) => c.id === initialCategoryId)
+      ? initialCategoryId
+      : DHIKR_CATEGORIES[0].id
   );
   const [remainingMap, setRemainingMap] = useState<Record<string, number>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
-    if (initialCategoryId === 'salawat') {
-      setSectionTab('salawat');
-    } else if (initialCategoryId && DHIKR_CATEGORIES.some((c) => c.id === initialCategoryId)) {
-      setSectionTab('adhkar');
+    if (initialCategoryId && DHIKR_CATEGORIES.some((c) => c.id === initialCategoryId)) {
       setSelectedCatId(initialCategoryId);
     }
   }, [initialCategoryId]);
@@ -111,73 +92,24 @@ export function AdhkarView({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-6">
         <div>
           <h1 className="font-amiri text-4xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
-            {sectionTab === 'salawat' ? 'الصلاة على النبي ﷺ' : 'موسوعة الأذكار — حصن المسلم'}
+            موسوعة الأذكار — حصن المسلم
           </h1>
           <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] mt-1">
-            {sectionTab === 'salawat'
-              ? 'صيغ مأثورة للصلاة على النبي ﷺ مع عدّاد تفاعلي مستقل، وتشغيل صوتي اختياري، وتذكير دوري ويوم الجمعة'
-              : '16 تصنيفًا يوميًا مع عداد إلكتروني تفاعلي ومؤشر تقدم دائري وانتقال تلقائي للذكر التالي'}
+            16 تصنيفًا يوميًا مع عداد إلكتروني تفاعلي ومؤشر تقدم دائري وانتقال تلقائي للذكر التالي
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div
-            role="tablist"
-            aria-label="أقسام الأذكار"
-            className="flex items-center gap-1 p-1 bg-[#F2ECE0] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-lg w-fit"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sectionTab === 'adhkar'}
-              onClick={() => setSectionTab('adhkar')}
-              className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                sectionTab === 'adhkar'
-                  ? 'bg-[#FFFFFF] dark:bg-[#1D2B38] text-[#0D4A3A] dark:text-[#D4AF5A] shadow-sm'
-                  : 'text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4]'
-              }`}
-            >
-              حصن المسلم
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sectionTab === 'salawat'}
-              onClick={() => setSectionTab('salawat')}
-              className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                sectionTab === 'salawat'
-                  ? 'bg-[#FFFFFF] dark:bg-[#1D2B38] text-[#0D4A3A] dark:text-[#D4AF5A] shadow-sm'
-                  : 'text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4]'
-              }`}
-            >
-              الصلاة على النبي ﷺ
-            </button>
-          </div>
-
-          {sectionTab === 'adhkar' && (
-            <button
-              type="button"
-              onClick={handleResetCategory}
-              className="h-10 px-4 rounded-md border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] text-sm text-[#17201C] dark:text-[#F1EDE4] inline-flex items-center gap-2 hover:bg-[#F2ECE0] dark:hover:bg-[#1A2734] w-fit cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>إعادة تعيين التصنيف</span>
-            </button>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={handleResetCategory}
+          className="h-10 px-4 rounded-md border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] text-sm text-[#17201C] dark:text-[#F1EDE4] inline-flex items-center gap-2 hover:bg-[#F2ECE0] dark:hover:bg-[#1A2734] w-fit cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" />
+          <span>إعادة تعيين التصنيف</span>
+        </button>
       </div>
 
-      {sectionTab === 'salawat' ? (
-        <SalawatCard
-          variant="full"
-          stats={salawatStats}
-          reminder={salawatReminder}
-          onIncrement={onIncrementSalawat}
-          onReset={onResetSalawat}
-          onUpdateReminder={onUpdateSalawatReminder}
-        />
-      ) : (
-      /* Category Layout */
+      {/* Category Layout */}
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* 16 Categories Selector */}
         <aside
@@ -355,7 +287,6 @@ export function AdhkarView({
           )}
         </div>
       </div>
-      )}
     </div>
   );
 }

@@ -8,15 +8,6 @@ import { Bell, Check, Pause, Play, Radio, X } from 'lucide-react';
 import { RadioStation, SearchResult, SectionId } from './types';
 import { useAppState } from './hooks/useAppState';
 import { getTodayKey } from './utils/khatmah';
-import { shouldTriggerSalawatReminder } from './utils/salawat';
-import {
-  isNativeNotificationPlatform,
-  subscribeSalawatNotificationTap,
-  syncSalawatLocalNotifications,
-} from './utils/salawatNotifications';
-import {
-  DEFAULT_SALAWAT_NOTIFICATION_BODY,
-} from './data/salawatData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
@@ -56,11 +47,6 @@ export default function App() {
     incrementTasbeeh,
     quizBestScore,
     recordQuizScore,
-    salawatStats,
-    incrementSalawat,
-    resetSalawat,
-    salawatReminder,
-    updateSalawatReminder,
   } = useAppState();
 
   const [activeSection, setActiveSection] = useState<SectionId>('home');
@@ -86,12 +72,6 @@ export default function App() {
 
   // Daily Khatmah in-app reminder banner
   const [reminderBannerOpen, setReminderBannerOpen] = useState(false);
-
-  // Salawat in-app gentle reminder banner
-  const [salawatBanner, setSalawatBanner] = useState<{ open: boolean; isFridaySpecial: boolean }>({
-    open: false,
-    isFridaySpecial: false,
-  });
 
   useEffect(() => {
     if (radioAudioRef.current) {
@@ -144,61 +124,6 @@ export default function App() {
     khatmahReminder.completedDays,
     updateKhatmahReminder,
   ]);
-
-  // Sync native Capacitor background schedule silently on startup & handle notification taps
-  useEffect(() => {
-    if (!isNativeNotificationPlatform()) return;
-    syncSalawatLocalNotifications(salawatReminder, DEFAULT_SALAWAT_NOTIFICATION_BODY, {
-      requestPermissionIfNeeded: false,
-    }).catch(() => {});
-  }, [salawatReminder.enabled, salawatReminder.intervalMinutes, salawatReminder.fridayReminderEnabled]);
-
-  useEffect(() => {
-    let cleanup: (() => void) | null = null;
-    subscribeSalawatNotificationTap(() => {
-      setAdhkarCatTarget('salawat');
-      setActiveSection('adhkar');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }).then((fn) => {
-      cleanup = fn;
-    });
-    return () => {
-      cleanup?.();
-    };
-  }, []);
-
-  // Local Salawat periodic & special Friday reminder scheduler (web/in-app fallback)
-  useEffect(() => {
-    const checkSalawat = () => {
-      const nowMs = Date.now();
-      const result = shouldTriggerSalawatReminder(salawatReminder, nowMs);
-      if (!result.trigger) return;
-
-      updateSalawatReminder({ lastNotifiedAt: nowMs });
-      setSalawatBanner({ open: true, isFridaySpecial: result.isFridaySpecial });
-
-      // Skip browser Notification popup when Capacitor native alarms handle background alerts
-      if (isNativeNotificationPlatform()) return;
-
-      // Respect browser notification permission strictly
-      try {
-        if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
-          const title = result.isFridaySpecial
-            ? 'جمعة مباركة — أكثر من الصلاة على النبي ﷺ'
-            : 'تذكير بالصلاة على النبي ﷺ';
-          new window.Notification(title, {
-            body: DEFAULT_SALAWAT_NOTIFICATION_BODY,
-            tag: 'mishkat-salawat-reminder',
-          });
-        }
-      } catch {
-        // Fallback silently to in-app banner only
-      }
-    };
-
-    const id = setInterval(checkSalawat, 30_000);
-    return () => clearInterval(id);
-  }, [salawatReminder, updateSalawatReminder]);
 
   const handlePlayStation = useCallback((station: RadioStation) => {
     const audio = radioAudioRef.current;
@@ -366,60 +291,6 @@ export default function App() {
         </div>
       )}
 
-      {/* In-app Salawat gentle reminder banner */}
-      {salawatBanner.open && (
-        <div
-          role="status"
-          className="border-b border-[#D4AF5A]/50 bg-[#0B3E31] dark:bg-[#102620] text-[#FAF7F0] px-4 py-3"
-        >
-          <div className="max-w-[1240px] mx-auto flex flex-wrap items-center justify-between gap-3 text-sm">
-            <div className="flex items-center gap-2.5">
-              <Bell className="w-4 h-4 text-[#D4AF5A] shrink-0" />
-              <span>
-                <strong>
-                  {salawatBanner.isFridaySpecial
-                    ? 'يوم الجمعة المبارك:'
-                    : 'تذكير لطيف:'}
-                </strong>{' '}
-                عطّر لسانك بالصلاة على النبي ﷺ — اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  incrementSalawat(1);
-                  setSalawatBanner({ open: false, isFridaySpecial: false });
-                }}
-                className="px-3 py-1.5 rounded-md bg-[#D4AF5A] text-[#0B1219] text-xs font-bold cursor-pointer"
-              >
-                صلّيت (+1)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSalawatBanner({ open: false, isFridaySpecial: false });
-                  setAdhkarCatTarget('salawat');
-                  setActiveSection('adhkar');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="px-3 py-1.5 rounded-md border border-[#FAF7F0]/30 text-xs cursor-pointer"
-              >
-                فتح العدّاد
-              </button>
-              <button
-                type="button"
-                onClick={() => setSalawatBanner({ open: false, isFridaySpecial: false })}
-                aria-label="إغلاق تذكير الصلاة على النبي"
-                className="p-1 text-[#E5D7B8] hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <main className={`flex-1 ${showRadioMiniPlayer ? 'pb-20' : ''}`}>
         {activeSection === 'home' && (
           <HomeView
@@ -434,16 +305,6 @@ export default function App() {
             onPlayEpisode={(ep) => {
               setMediaTarget(ep.id);
               setActiveSection('media');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            salawatStats={salawatStats}
-            salawatReminder={salawatReminder}
-            onIncrementSalawat={incrementSalawat}
-            onResetSalawat={resetSalawat}
-            onUpdateSalawatReminder={updateSalawatReminder}
-            onOpenSalawatFull={() => {
-              setAdhkarCatTarget('salawat');
-              setActiveSection('adhkar');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -463,11 +324,6 @@ export default function App() {
           <AdhkarView
             adhkar={db.adhkar}
             initialCategoryId={adhkarCatTarget}
-            salawatStats={salawatStats}
-            salawatReminder={salawatReminder}
-            onIncrementSalawat={incrementSalawat}
-            onResetSalawat={resetSalawat}
-            onUpdateSalawatReminder={updateSalawatReminder}
           />
         )}
 
