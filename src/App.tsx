@@ -9,7 +9,14 @@ import { RadioStation, SearchResult, SectionId } from './types';
 import { useAppState } from './hooks/useAppState';
 import { getTodayKey } from './utils/khatmah';
 import { shouldTriggerSalawatReminder } from './utils/salawat';
-import { SALAWAT_FORMULAS } from './data/salawatData';
+import {
+  isNativeNotificationPlatform,
+  subscribeSalawatNotificationTap,
+  syncSalawatLocalNotifications,
+} from './utils/salawatNotifications';
+import {
+  DEFAULT_SALAWAT_NOTIFICATION_BODY,
+} from './data/salawatData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
@@ -138,7 +145,29 @@ export default function App() {
     updateKhatmahReminder,
   ]);
 
-  // Local Salawat periodic & special Friday reminder scheduler
+  // Sync native Capacitor background schedule silently on startup & handle notification taps
+  useEffect(() => {
+    if (!isNativeNotificationPlatform()) return;
+    syncSalawatLocalNotifications(salawatReminder, DEFAULT_SALAWAT_NOTIFICATION_BODY, {
+      requestPermissionIfNeeded: false,
+    }).catch(() => {});
+  }, [salawatReminder.enabled, salawatReminder.intervalMinutes, salawatReminder.fridayReminderEnabled]);
+
+  useEffect(() => {
+    let cleanup: (() => void) | null = null;
+    subscribeSalawatNotificationTap(() => {
+      setAdhkarCatTarget('salawat');
+      setActiveSection('adhkar');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).then((fn) => {
+      cleanup = fn;
+    });
+    return () => {
+      cleanup?.();
+    };
+  }, []);
+
+  // Local Salawat periodic & special Friday reminder scheduler (web/in-app fallback)
   useEffect(() => {
     const checkSalawat = () => {
       const nowMs = Date.now();
@@ -148,16 +177,17 @@ export default function App() {
       updateSalawatReminder({ lastNotifiedAt: nowMs });
       setSalawatBanner({ open: true, isFridaySpecial: result.isFridaySpecial });
 
+      // Skip browser Notification popup when Capacitor native alarms handle background alerts
+      if (isNativeNotificationPlatform()) return;
+
       // Respect browser notification permission strictly
       try {
         if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
-          const formula =
-            SALAWAT_FORMULAS.find((f) => f.id === salawatReminder.selectedFormulaId) ?? SALAWAT_FORMULAS[0];
           const title = result.isFridaySpecial
             ? 'جمعة مباركة — أكثر من الصلاة على النبي ﷺ'
             : 'تذكير بالصلاة على النبي ﷺ';
           new window.Notification(title, {
-            body: formula.text,
+            body: DEFAULT_SALAWAT_NOTIFICATION_BODY,
             tag: 'mishkat-salawat-reminder',
           });
         }

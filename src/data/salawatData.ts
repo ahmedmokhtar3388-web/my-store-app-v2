@@ -73,11 +73,15 @@ export const SALAWAT_FORMULAS: SalawatFormula[] = [
   },
 ];
 
-export const SALAWAT_INTERVAL_OPTIONS: { value: 30 | 60 | 120; label: string }[] = [
+export const SALAWAT_INTERVAL_OPTIONS: { value: 15 | 30 | 60 | 180; label: string }[] = [
+  { value: 15, label: 'كل 15 دقيقة' },
   { value: 30, label: 'كل 30 دقيقة' },
-  { value: 60, label: 'كل 60 دقيقة' },
-  { value: 120, label: 'كل 120 دقيقة' },
+  { value: 60, label: 'كل ساعة' },
+  { value: 180, label: 'كل 3 ساعات' },
 ];
+
+export const DEFAULT_SALAWAT_NOTIFICATION_BODY =
+  'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ ﷺ';
 
 export const SALAWAT_GOAL_OPTIONS = [10, 33, 100, 1000] as const;
 

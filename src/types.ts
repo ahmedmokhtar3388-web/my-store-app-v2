@@ -303,7 +303,7 @@ export interface GreetingCard {
   isLight?: boolean;
 }
 
-export type SalawatIntervalMinutes = 30 | 60 | 120;
+export type SalawatIntervalMinutes = 15 | 30 | 60 | 180;
 
 export interface SalawatFormula {
   id: string;

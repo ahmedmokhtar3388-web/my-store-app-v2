@@ -13,6 +13,7 @@ import {
   DEFAULT_SALAWAT_REMINDER,
   createEmptySalawatStats,
   incrementSalawatStats,
+  normalizeSalawatInterval,
   normalizeSalawatStats,
   resetSalawatStats,
 } from '../utils/salawat';
@@ -91,7 +92,11 @@ export function useAppState() {
   });
   const [salawatReminder, setSalawatReminder] = useState<SalawatReminderConfig>(() => {
     const loaded = loadJson<Partial<SalawatReminderConfig>>(SALAWAT_REMINDER_KEY, {});
-    return { ...DEFAULT_SALAWAT_REMINDER, ...loaded };
+    return {
+      ...DEFAULT_SALAWAT_REMINDER,
+      ...loaded,
+      intervalMinutes: normalizeSalawatInterval(loaded.intervalMinutes),
+    };
   });
 
   useEffect(() => {

@@ -95,10 +95,26 @@ export function shouldTriggerSalawatReminder(
   };
 }
 
+export function normalizeSalawatInterval(value: unknown): 15 | 30 | 60 | 180 {
+  if (value === 15 || value === 30 || value === 60 || value === 180) {
+    return value;
+  }
+  return 60;
+}
+
+export function formatSalawatIntervalLabel(minutes: 15 | 30 | 60 | 180): string {
+  if (minutes === 15) return 'كل 15 دقيقة';
+  if (minutes === 30) return 'كل 30 دقيقة';
+  if (minutes === 60) return 'كل ساعة';
+  return 'كل 3 ساعات';
+}
+
 export function formatSalawatReminderStatus(
   config: SalawatReminderConfig,
   nowMs: number = Date.now()
 ): string {
+  const interval = normalizeSalawatInterval(config.intervalMinutes);
+  const intervalLabel = formatSalawatIntervalLabel(interval);
   const friday = isFridayDate(new Date(nowMs));
   const active = config.enabled || (config.fridayReminderEnabled && friday);
 
@@ -109,17 +125,30 @@ export function formatSalawatReminderStatus(
     return 'التذكير متوقف حاليًا';
   }
 
-  const intervalMs = config.intervalMinutes * 60_000;
+  const intervalMs = interval * 60_000;
   if (config.lastNotifiedAt === null) {
     return friday && config.fridayReminderEnabled
-      ? `تذكير الجمعة مفعّل · كل ${config.intervalMinutes} دقيقة`
-      : `التذكير مفعّل · كل ${config.intervalMinutes} دقيقة`;
+      ? `تذكير الجمعة مفعّل · ${intervalLabel}`
+      : `التذكير مفعّل · ${intervalLabel}`;
   }
 
   const remainingMs = Math.max(0, intervalMs - (nowMs - config.lastNotifiedAt));
-  const remainingMins = Math.min(config.intervalMinutes, Math.ceil(remainingMs / 60_000));
+  const remainingMins = Math.min(interval, Math.ceil(remainingMs / 60_000));
   if (remainingMins <= 1) {
     return 'التذكير القادم خلال دقيقة تقريبًا';
+  }
+  if (remainingMins >= 120) {
+    const hours = Math.floor(remainingMins / 60);
+    const mins = remainingMins % 60;
+    return mins > 0
+      ? `التذكير القادم خلال ${hours} س و ${mins} د`
+      : `التذكير القادم خلال ${hours} ساعات`;
+  }
+  if (remainingMins >= 60) {
+    const mins = remainingMins - 60;
+    return mins > 0
+      ? `التذكير القادم خلال ساعة و ${mins} دقيقة`
+      : 'التذكير القادم خلال ساعة';
   }
   return `التذكير القادم خلال ${remainingMins} دقيقة`;
 }

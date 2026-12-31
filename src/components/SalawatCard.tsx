@@ -23,17 +23,26 @@ import {
   SalawatStats,
 } from '../types';
 import {
+  DEFAULT_SALAWAT_NOTIFICATION_BODY,
   SALAWAT_FORMULAS,
   SALAWAT_GOAL_OPTIONS,
   SALAWAT_INTERVAL_OPTIONS,
 } from '../data/salawatData';
 import {
   SalawatNotificationPermission,
+  formatSalawatIntervalLabel,
   formatSalawatReminderStatus,
   getNotificationPermissionStatus,
   isFridayDate,
   triggerGentleHaptic,
 } from '../utils/salawat';
+import {
+  cancelSalawatLocalNotifications,
+  checkSalawatNotificationPermission,
+  isNativeNotificationPlatform,
+  requestSalawatNotificationPermission,
+  syncSalawatLocalNotifications,
+} from '../utils/salawatNotifications';
 
 interface SalawatCardProps {
   variant: 'home' | 'full';
@@ -74,6 +83,16 @@ export function SalawatCard({
   useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 30_000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    checkSalawatNotificationPermission().then((perm) => {
+      if (active) setNotifPermission(perm);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Stop audio when unmounting cleanly
@@ -159,52 +178,144 @@ export function SalawatCard({
     );
   };
 
-  const handleRequestBrowserNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotifPermission('unsupported');
-      setNotifFeedback('متصفحك لا يدعم إشعارات النظام؛ سيعمل التذكير داخل التطبيق بهدوء.');
-      return;
-    }
-    try {
-      const result = await window.Notification.requestPermission();
-      setNotifPermission(result);
-      if (result === 'granted') {
-        setNotifFeedback('تم منح صلاحية الإشعارات بنجاح. ستصلك التذكيرات وفق الإعدادات المحددة.');
-      } else if (result === 'denied') {
-        setNotifFeedback('تم رفض صلاحية إشعارات المتصفح؛ يمكنك تفعيلها من إعدادات الموقع أو الاكتفاء بالتنبيه داخل التطبيق.');
+  const showTempFeedback = (message: string) => {
+    setNotifFeedback(message);
+    setTimeout(() => setNotifFeedback((prev) => (prev === message ? null : prev)), 5000);
+  };
+
+  const handleRequestNotifications = async () => {
+    const { permission, mode } = await requestSalawatNotificationPermission();
+    setNotifPermission(permission);
+    if (permission === 'granted') {
+      if (mode === 'native') {
+        const res = await syncSalawatLocalNotifications(
+          reminder,
+          DEFAULT_SALAWAT_NOTIFICATION_BODY,
+          { requestPermissionIfNeeded: false }
+        );
+        showTempFeedback(
+          res.scheduledCount > 0
+            ? 'تم منح صلاحية إشعارات أندرويد وجدولة التذكير في الخلفية بنجاح.'
+            : 'تم منح صلاحية الإشعارات بنجاح. فعّل التذكير لبدء الجدولة.'
+        );
+      } else {
+        showTempFeedback('تم منح صلاحية الإشعارات بنجاح. ستصلك التذكيرات وفق الإعدادات المحددة.');
       }
-    } catch {
-      setNotifFeedback('تعذر طلب صلاحية الإشعارات حاليًا؛ سيعمل التذكير داخل التطبيق.');
+    } else if (permission === 'denied') {
+      showTempFeedback(
+        mode === 'native'
+          ? 'تم رفض صلاحية الإشعارات من إعدادات الجهاز؛ سيعمل التذكير داخل التطبيق فقط.'
+          : 'تم رفض صلاحية إشعارات المتصفح؛ يمكنك تفعيلها من إعدادات الموقع أو الاكتفاء بالتنبيه داخل التطبيق.'
+      );
+    } else {
+      showTempFeedback('متصفحك لا يدعم إشعارات النظام؛ سيعمل التذكير داخل التطبيق بهدوء.');
     }
   };
 
-  const handleToggleEnabled = () => {
+  const handleToggleEnabled = async () => {
     const nextEnabled = !reminder.enabled;
-    onUpdateReminder({
+    const nextConfig: SalawatReminderConfig = {
+      ...reminder,
       enabled: nextEnabled,
       lastNotifiedAt: nextEnabled ? Date.now() : reminder.lastNotifiedAt,
+    };
+    const intervalLabel = formatSalawatIntervalLabel(reminder.intervalMinutes);
+
+    if (!nextEnabled) {
+      onUpdateReminder({ enabled: false });
+      await cancelSalawatLocalNotifications();
+      // Keep weekly Friday notification if enabled on native Android
+      if (reminder.fridayReminderEnabled && isNativeNotificationPlatform()) {
+        await syncSalawatLocalNotifications(nextConfig, DEFAULT_SALAWAT_NOTIFICATION_BODY, {
+          requestPermissionIfNeeded: false,
+        });
+      }
+      showTempFeedback('تم إيقاف التذكير الدوري وإلغاء الجدولة السابقة فورًا.');
+      return;
+    }
+
+    onUpdateReminder({
+      enabled: true,
+      lastNotifiedAt: nextConfig.lastNotifiedAt,
     });
-    setNotifFeedback(
-      nextEnabled
-        ? `تم تفعيل التذكير كل ${reminder.intervalMinutes} دقيقة.`
-        : 'تم إيقاف التذكير الدوري العام.'
+
+    const result = await syncSalawatLocalNotifications(
+      nextConfig,
+      DEFAULT_SALAWAT_NOTIFICATION_BODY,
+      { requestPermissionIfNeeded: true }
     );
-    setTimeout(() => setNotifFeedback(null), 4000);
+    setNotifPermission(result.permission);
+
+    if (result.mode === 'native') {
+      if (result.permission === 'granted' && result.scheduledCount > 0) {
+        showTempFeedback(
+          `تم تفعيل إشعارات الخلفية (${intervalLabel}) مع الصوت والاهتزاز حتى عند إغلاق التطبيق.`
+        );
+      } else if (result.permission === 'denied') {
+        showTempFeedback(
+          'تم حفظ اختيارك لكن إذن إشعارات أندرويد مرفوض؛ يرجى السماح بها من إعدادات التطبيق.'
+        );
+      } else {
+        showTempFeedback(result.error || `تم حفظ تذكير ${intervalLabel} داخل التطبيق.`);
+      }
+    } else {
+      showTempFeedback(
+        result.permission === 'granted'
+          ? `تم تفعيل التذكير (${intervalLabel}) داخل التطبيق وإشعارات المتصفح.`
+          : `تم تفعيل التذكير (${intervalLabel}) داخل التطبيق. إشعارات الخلفية الكاملة تعمل عند التثبيت كتطبيق أندرويد.`
+      );
+    }
   };
 
-  const handleSelectInterval = (minutes: SalawatIntervalMinutes) => {
-    onUpdateReminder({ intervalMinutes: minutes, lastNotifiedAt: reminder.enabled ? Date.now() : null });
+  const handleSelectInterval = async (minutes: SalawatIntervalMinutes) => {
+    const nextConfig: SalawatReminderConfig = {
+      ...reminder,
+      intervalMinutes: minutes,
+      lastNotifiedAt: reminder.enabled ? Date.now() : null,
+    };
+    const label = formatSalawatIntervalLabel(minutes);
+    onUpdateReminder({
+      intervalMinutes: minutes,
+      lastNotifiedAt: nextConfig.lastNotifiedAt,
+    });
+
+    if (reminder.enabled) {
+      const result = await syncSalawatLocalNotifications(
+        nextConfig,
+        DEFAULT_SALAWAT_NOTIFICATION_BODY,
+        { requestPermissionIfNeeded: false }
+      );
+      setNotifPermission(result.permission);
+      if (result.mode === 'native' && result.permission === 'granted') {
+        showTempFeedback(`تم إلغاء الجدولة السابقة وتحديث التذكير ليصل ${label}.`);
+      } else {
+        showTempFeedback(`تم تحديث مدة التذكير إلى ${label}.`);
+      }
+    }
   };
 
-  const handleToggleFriday = () => {
+  const handleToggleFriday = async () => {
     const nextVal = !reminder.fridayReminderEnabled;
+    const nextConfig: SalawatReminderConfig = {
+      ...reminder,
+      fridayReminderEnabled: nextVal,
+    };
     onUpdateReminder({ fridayReminderEnabled: nextVal });
-    setNotifFeedback(
+
+    if (isNativeNotificationPlatform()) {
+      const result = await syncSalawatLocalNotifications(
+        nextConfig,
+        DEFAULT_SALAWAT_NOTIFICATION_BODY,
+        { requestPermissionIfNeeded: nextVal }
+      );
+      setNotifPermission(result.permission);
+    }
+
+    showTempFeedback(
       nextVal
         ? 'تم تفعيل التذكير الخاص بيوم الجمعة (الإكثار من الصلاة على النبي ﷺ).'
-        : 'تم إيقاف التذكير الخاص بيوم الجمعة.'
+        : 'تم إيقاف التذكير الخاص بيوم الجمعة وإلغاء تنبيهه الأسبوعي.'
     );
-    setTimeout(() => setNotifFeedback(null), 4000);
   };
 
   const handleConfirmReset = (scope: 'daily' | 'all') => {
@@ -226,14 +337,21 @@ export function SalawatCard({
     return `${m}:${String(s).padStart(2, '0')}`;
   };
 
+  const nativeMode = isNativeNotificationPlatform();
   const permissionLabel =
     notifPermission === 'granted'
-      ? 'إشعارات المتصفح مسموح بها'
+      ? nativeMode
+        ? 'إشعارات الخلفية مفعّلة مع الصوت والاهتزاز (Android)'
+        : 'إشعارات المتصفح مسموح بها'
       : notifPermission === 'denied'
-        ? 'إشعارات المتصفح مرفوضة — يعمل التنبيه داخل التطبيق'
+        ? nativeMode
+          ? 'صلاحية الإشعارات مرفوضة في النظام — يعمل التنبيه داخل التطبيق'
+          : 'إشعارات المتصفح مرفوضة — يعمل التنبيه داخل التطبيق'
         : notifPermission === 'unsupported'
-          ? 'يعمل التنبيه داخل التطبيق فقط'
-          : 'يمكنك السماح بإشعارات المتصفح أو الاكتفاء بالتنبيه الداخلي';
+          ? 'يعمل التنبيه داخل التطبيق (المتصفح لا يدعم إشعارات الخلفية)'
+          : nativeMode
+            ? 'سيُطلب إذن إشعارات أندرويد (POST_NOTIFICATIONS) عند التفعيل'
+            : 'يمكنك السماح بإشعارات المتصفح أو الاكتفاء بالتنبيه الداخلي';
 
   const audioElement = (
     <audio
@@ -711,7 +829,7 @@ export function SalawatCard({
               <div className="text-xs font-medium text-[#57635C] dark:text-[#9AA7B4]">
                 تكرار التذكير الدوري:
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {SALAWAT_INTERVAL_OPTIONS.map((opt) => {
                   const active = reminder.intervalMinutes === opt.value;
                   return (
@@ -720,7 +838,7 @@ export function SalawatCard({
                       type="button"
                       onClick={() => handleSelectInterval(opt.value)}
                       aria-pressed={active}
-                      className={`h-10 px-1.5 rounded-lg border text-[11px] sm:text-xs font-medium tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`h-10 px-2 rounded-lg border text-xs font-medium tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                         active
                           ? 'bg-[#E8F0EC] dark:bg-[#122923] border-[#0D4A3A] dark:border-[#3AA37E] text-[#0D4A3A] dark:text-[#3AA37E]'
                           : 'bg-[#FAF7F0] dark:bg-[#0B1219] border-[#E2D8C5] dark:border-[#233242] text-[#57635C] dark:text-[#9AA7B4] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A]'
@@ -772,7 +890,7 @@ export function SalawatCard({
               {notifPermission === 'default' && (
                 <button
                   type="button"
-                  onClick={handleRequestBrowserNotifications}
+                  onClick={handleRequestNotifications}
                   className="px-3 py-1.5 rounded-md border border-[#0D4A3A] dark:border-[#D4AF5A] text-[#0D4A3A] dark:text-[#D4AF5A] hover:bg-[#0D4A3A] hover:text-[#FAF7F0] dark:hover:bg-[#D4AF5A] dark:hover:text-[#0B1219] transition-colors cursor-pointer"
                 >
                   طلب صلاحية الإشعارات
@@ -791,7 +909,7 @@ export function SalawatCard({
 
       {/* All Formulas Switcher Grid */}
       <section aria-label="جميع صيغ الصلاة على النبي" className="space-y-4">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5 sm:gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-3">
           <h3 className="font-amiri text-2xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
             صيغ الصلاة على النبي ﷺ
           </h3>
