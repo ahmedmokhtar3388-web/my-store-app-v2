@@ -6,6 +6,7 @@ export type SectionId =
   | 'radio'
   | 'khatmah'
   | 'oasis'
+  | 'ramadan'
   | 'media'
   | 'stories'
   | 'library'
@@ -94,11 +95,11 @@ export interface RadioStation {
 export interface KhatmahReminderConfig {
   enabled: boolean;
   time: string; // "HH:MM" 24-hour
-  targetDays: number; // e.g., 30, 45, 60, 90
+  targetDays: number;
   dailyLabel: string;
-  lastCompletedDate: string | null; // YYYY-MM-DD
+  lastCompletedDate: string | null;
   streak: number;
-  completedDays: string[]; // list of YYYY-MM-DD
+  completedDays: string[];
   lastNotifiedDate: string | null;
 }
 
@@ -195,6 +196,9 @@ export interface Book {
   description: string;
   pages: number;
   pdfUrl?: string;
+  archiveId?: string;
+  embedUrl?: string;
+  pdfSizeBytes?: number;
   externalUrl?: string;
   coverImage?: string;
   coverTone: string;

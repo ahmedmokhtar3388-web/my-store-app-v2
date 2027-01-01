@@ -1,70 +1,35 @@
-import { DAILY_AYAHS, DAILY_DUAS, DAILY_HADITHS, DailyAyah, DailyDua, DailyHadith } from '../data/dailyPicks';
+import { DAILY_AYAHS, DAILY_DUAS, DAILY_HADITHS } from '../data/dailyPicks';
 
-export interface DailySelection {
-  dateKey: string;
-  ayah: DailyAyah;
-  hadith: DailyHadith;
-  dua: DailyDua;
-  hijriDateLabel: string;
-  gregorianDateLabel: string;
-}
-
-export function getDayNumberFromKey(dateKey: string): number {
-  const parts = dateKey.split('-').map(Number);
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
-    return 0;
-  }
-  const [y, m, d] = parts;
-  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
-}
-
-export function getDailyPickIndex(dateKey: string, length: number, offset = 0, salt = 0): number {
+export function getDailyPickIndex(dateKey: string, length: number, offset = 0): number {
   if (length <= 0) return 0;
-  const dayNum = getDayNumberFromKey(dateKey);
-  const raw = (dayNum + offset + salt) % length;
-  return raw < 0 ? raw + length : raw;
+  let hash = 0;
+  for (let i = 0; i < dateKey.length; i += 1) {
+    hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
+  }
+  const idx = (hash + offset) % length;
+  return idx < 0 ? idx + length : idx;
 }
 
-export function getDailySelection(dateKey: string, offset = 0): DailySelection {
-  const ayahIdx = getDailyPickIndex(dateKey, DAILY_AYAHS.length, offset, 0);
-  const hadithIdx = getDailyPickIndex(dateKey, DAILY_HADITHS.length, offset, 5);
-  const duaIdx = getDailyPickIndex(dateKey, DAILY_DUAS.length, offset, 11);
-
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const safeDate =
-    !Number.isNaN(y) && !Number.isNaN(m) && !Number.isNaN(d)
-      ? new Date(y, m - 1, d, 12, 0, 0)
-      : new Date();
-
-  let hijriDateLabel = '';
+export function formatHijriDateLabel(dateKey: string): string {
   try {
-    hijriDateLabel = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
+    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-    }).format(safeDate);
+    }).format(dt);
   } catch {
-    hijriDateLabel = '';
+    return '';
   }
+}
 
-  let gregorianDateLabel = dateKey;
-  try {
-    gregorianDateLabel = new Intl.DateTimeFormat('ar-EG', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(safeDate);
-  } catch {
-    gregorianDateLabel = dateKey;
-  }
-
+export function getDailySelection(dateKey: string, offset = 0) {
   return {
-    dateKey,
-    ayah: DAILY_AYAHS[ayahIdx],
-    hadith: DAILY_HADITHS[hadithIdx],
-    dua: DAILY_DUAS[duaIdx],
-    hijriDateLabel,
-    gregorianDateLabel,
+    ayah: DAILY_AYAHS[getDailyPickIndex(dateKey, DAILY_AYAHS.length, offset)],
+    hadith: DAILY_HADITHS[getDailyPickIndex(dateKey, DAILY_HADITHS.length, offset)],
+    dua: DAILY_DUAS[getDailyPickIndex(dateKey, DAILY_DUAS.length, offset)],
+    hijriDateLabel: formatHijriDateLabel(dateKey),
+    gregorianDateLabel: dateKey,
   };
 }

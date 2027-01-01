@@ -12,7 +12,7 @@ const BOOKMARKS_KEY = 'mishkat_bookmarks_v1';
 const FAV_DUAS_KEY = 'mishkat_fav_duas_v1';
 const HISTORY_KEY = 'mishkat_watch_history_v1';
 const THEME_KEY = 'mishkat_theme';
-const MEMORIZED_KEY = 'mishkat_memorized_v2';
+const MEMORIZED_KEY = 'mishkat_memorized_v2'; // clean per-user default: {}
 const REMINDER_KEY = 'mishkat_khatmah_reminder_v1';
 const FAV_RADIO_KEY = 'mishkat_fav_radio_v1';
 const TASBEEH_KEY = 'mishkat_tasbeeh_v1';
@@ -65,7 +65,7 @@ export function useAppState() {
     return merged;
   });
   const [favoriteRadioIds, setFavoriteRadioIds] = useState<string[]>(() =>
-    loadJson(FAV_RADIO_KEY, ['radio-cairo', 'radio-makkah'])
+    loadJson(FAV_RADIO_KEY, ['radio-cairo', 'radio-general'])
   );
   const [tasbeehStats, setTasbeehStats] = useState<{ total: number; daily: number; dailyDate: string }>(() => {
     const today = getTodayKey();

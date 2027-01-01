@@ -1,61 +1,64 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 
 interface SafeImageProps {
   src?: string;
   alt: string;
   className?: string;
+  frameClassName?: string;
+  fit?: 'cover' | 'contain';
+  fallbackTitle?: string;
   fallbackTone?: string;
-  fallbackLabel?: string;
-  loading?: 'lazy' | 'eager';
+  aspectClassName?: string;
 }
 
 export function SafeImage({
   src,
   alt,
   className = '',
+  frameClassName = '',
+  fit = 'cover',
+  fallbackTitle,
   fallbackTone = '#0D4A3A',
-  fallbackLabel,
-  loading = 'lazy',
+  aspectClassName = 'aspect-[4/3]',
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
 
   if (!src || failed) {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center text-center p-5 text-[#FAF7F0] select-none ${className}`}
-        style={{
-          background: `radial-gradient(circle at 30% 20%, rgba(212,175,90,0.14), transparent 55%), linear-gradient(160deg, ${fallbackTone}, #09131B)`,
-        }}
         role="img"
         aria-label={alt}
+        style={{
+          background: `linear-gradient(145deg, ${fallbackTone} 0%, #092420 100%)`,
+        }}
+        className={`relative overflow-hidden flex flex-col items-center justify-center p-6 text-center text-[#FAF7F0] ${aspectClassName} ${className}`}
       >
-        <div className="absolute inset-3 border border-[#D4AF5A]/35 pointer-events-none rounded-sm" />
-        <div className="absolute inset-[17px] border border-[#D4AF5A]/15 pointer-events-none rounded-sm" />
-        <div className="w-11 h-11 mb-3 border border-[#D4AF5A]/60 rotate-45 flex items-center justify-center">
-          <BookOpen className="w-4 h-4 -rotate-45 text-[#D4AF5A]" strokeWidth={1.6} />
-        </div>
-        {fallbackLabel && (
-          <span className="font-amiri text-lg font-bold leading-relaxed line-clamp-2 max-w-[16ch] text-[#F6F1E5] px-2">
-            {fallbackLabel}
-          </span>
-        )}
+        <div
+          aria-hidden="true"
+          className="absolute inset-3 border border-[#D4AF5A]/30 rounded-sm pointer-events-none"
+        />
+        <BookOpen className="w-7 h-7 text-[#D4AF5A] mb-3 opacity-90" strokeWidth={1.5} />
+        <p className="font-serif text-base sm:text-lg leading-relaxed line-clamp-2 max-w-[22ch]">
+          {fallbackTitle || alt}
+        </p>
       </div>
     );
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading={loading}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={className}
-    />
+    <div
+      className={`relative overflow-hidden bg-[#ECE5D5] dark:bg-[#192633] flex items-center justify-center ${aspectClassName} ${frameClassName}`}
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={`${
+          fit === 'contain' ? 'max-w-full max-h-full w-auto h-auto object-contain rounded-[2px] shadow-md' : 'w-full h-full object-cover'
+        } ${className}`}
+      />
+    </div>
   );
 }

@@ -1,38 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
-  ChevronDown,
   Compass,
+  Feather,
   HeartHandshake,
   Library,
-  MapPin,
+  LocateFixed,
+  Lock,
+  MoonStar,
   Palette,
   Play,
+  PlayCircle,
   Radio,
   RefreshCw,
-  ScrollText,
   Search,
   Sparkles,
   Target,
 } from 'lucide-react';
-import {
-  AppDatabase,
-  PrayerCity,
-  SectionId,
-  VideoEpisode,
-} from '../types';
+import { AppDatabase, SectionId, VideoEpisode } from '../types';
 import { HERO_IMAGE_PATH } from '../data/seedData';
 import { getTodayKey } from '../utils/khatmah';
 import { getDailySelection } from '../utils/dailyPicks';
 import {
+  PRESET_CITIES,
   calculatePrayerTimes,
   formatRemainingArabic,
   formatTimeArabic12,
-  PRESET_CITIES,
 } from '../utils/prayerTimes';
-import { SafeImage } from './SafeImage';
 import { RamadanCountdownBar } from './RamadanCountdownBar';
+import { SafeImage } from './SafeImage';
 
 interface HomeViewProps {
   db: AppDatabase;
@@ -40,6 +37,7 @@ interface HomeViewProps {
   onOpenSearch: (initialQuery?: string) => void;
   onOpenSurah: (surahNumber: number) => void;
   onPlayEpisode: (episode: VideoEpisode) => void;
+  isRamadanLocked?: boolean;
 }
 
 export function HomeView({
@@ -48,426 +46,443 @@ export function HomeView({
   onOpenSearch,
   onOpenSurah,
   onPlayEpisode,
+  isRamadanLocked = false,
 }: HomeViewProps) {
   const [heroSearch, setHeroSearch] = useState('');
-  const [showTafsir, setShowTafsir] = useState(false);
-  const [selectedCityId, setSelectedCityId] = useState<string>('makkah');
-  const [geoCity, setGeoCity] = useState<PrayerCity | null>(null);
-  const [geoStatus, setGeoStatus] = useState<'idle' | 'locating' | 'error'>('idle');
-  const [nowTick, setNowTick] = useState(() => new Date());
   const [pickOffset, setPickOffset] = useState(0);
+  const [showTafsir, setShowTafsir] = useState(false);
 
-  useEffect(() => {
-    const id = setInterval(() => setNowTick(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  // Prayer location state (default: Makkah matching reference site)
+  const [cityId, setCityId] = useState('makkah');
+  const [geoCoords, setGeoCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoBusy, setGeoBusy] = useState(false);
+  const [geoNote, setGeoNote] = useState<string | null>(null);
 
-  const todayKey = getTodayKey(nowTick);
-  const dailySelection = useMemo(
-    () => getDailySelection(todayKey, pickOffset),
-    [todayKey, pickOffset]
-  );
+  const todayKey = useMemo(() => getTodayKey(new Date()), []);
+  const daily = useMemo(() => getDailySelection(todayKey, pickOffset), [todayKey, pickOffset]);
 
-  const activeCity = useMemo(() => {
-    if (selectedCityId === 'geo' && geoCity) return geoCity;
-    return PRESET_CITIES.find((c) => c.id === selectedCityId) ?? PRESET_CITIES[0];
-  }, [selectedCityId, geoCity]);
+  const selectedCity = PRESET_CITIES.find((c) => c.id === cityId) ?? PRESET_CITIES[0];
+  const prayer = useMemo(() => {
+    if (geoCoords) {
+      const tz = -new Date().getTimezoneOffset() / 60;
+      return calculatePrayerTimes(geoCoords.lat, geoCoords.lng, tz, new Date());
+    }
+    return calculatePrayerTimes(
+      selectedCity.lat,
+      selectedCity.lng,
+      selectedCity.tzOffset,
+      new Date()
+    );
+  }, [selectedCity, geoCoords]);
 
-  const schedule = useMemo(
-    () => calculatePrayerTimes(activeCity.lat, activeCity.lng, activeCity.tzOffset, nowTick),
-    [activeCity, nowTick]
-  );
-
-  const handleUseLocation = () => {
+  const handleUseMyLocation = () => {
     if (!navigator.geolocation) {
-      setGeoStatus('error');
+      setGeoNote('المتصفح لا يدعم تحديد الموقع الجغرافي.');
       return;
     }
-    setGeoStatus('locating');
+    setGeoBusy(true);
+    setGeoNote(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const tzOffset = -new Date().getTimezoneOffset() / 60;
-        setGeoCity({
-          id: 'geo',
-          name: 'موقعك الحالي',
-          country: 'تحديد تلقائي',
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          tzOffset,
-        });
-        setSelectedCityId('geo');
-        setGeoStatus('idle');
+        setGeoCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGeoBusy(false);
+        setGeoNote('تم ضبط المواقيت حسب موقعك الحالي.');
       },
       () => {
-        setGeoStatus('error');
+        setGeoBusy(false);
+        setGeoNote('تعذر الوصول للموقع. يمكنك اختيار المدينة يدويًا.');
       },
-      { timeout: 6000 }
+      { timeout: 8000 }
     );
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onOpenSearch(heroSearch.trim());
   };
 
   const latestEpisodes = db.episodes.slice(0, 4);
 
-  const prayerItems = [
-    { key: 'fajr', label: 'الفجر', time: schedule.fajr },
-    { key: 'sunrise', label: 'الشروق', time: schedule.sunrise },
-    { key: 'dhuhr', label: 'الظهر', time: schedule.dhuhr },
-    { key: 'asr', label: 'العصر', time: schedule.asr },
-    { key: 'maghrib', label: 'المغرب', time: schedule.maghrib },
-    { key: 'isha', label: 'العشاء', time: schedule.isha },
+  const prayerRows = [
+    { key: 'fajr', label: 'الفجر', time: prayer.fajr },
+    { key: 'sunrise', label: 'الشروق', time: prayer.sunrise },
+    { key: 'dhuhr', label: 'الظهر', time: prayer.dhuhr },
+    { key: 'asr', label: 'العصر', time: prayer.asr },
+    { key: 'maghrib', label: 'المغرب', time: prayer.maghrib },
+    { key: 'isha', label: 'العشاء', time: prayer.isha },
   ];
 
-  const gateways: { id: SectionId; title: string; meta: string; desc: string; icon: React.ReactNode }[] = [
+  const sectionCards: {
+    id: SectionId;
+    meta: string;
+    title: string;
+    desc: string;
+    icon: typeof BookOpen;
+  }[] = [
+    {
+      id: 'ramadan',
+      meta: isRamadanLocked ? 'قريباً' : 'إمساكية · ختمة · زكاة',
+      title: 'رمضانيات مشكاة',
+      desc: 'إمساكية ذكية بعداد حي، متتبع للختمة اليومية، حاسبة زكاة الفطر، زاد اليوم، ودليل فقه الصيام.',
+      icon: MoonStar,
+    },
     {
       id: 'quran',
-      title: 'المصحف الشريف',
       meta: '114 سورة · 30 جزءًا',
+      title: 'المصحف الشريف',
       desc: 'تلاوة بالرسم العثماني مع التفسير الميسر وخيار السورة الكاملة وعلامات الوقوف.',
-      icon: <BookOpen className="w-5 h-5" strokeWidth={1.6} />,
+      icon: BookOpen,
     },
     {
       id: 'khatmah',
-      title: 'حفظي والختمة اليومية',
       meta: 'متابعة الآيات والتذكير',
+      title: 'حفظي والختمة اليومية',
       desc: 'علّم الآيات المتقنة لقياس نسبة إنجازك واضبط وردك اليومي مع تصدير للتقويم.',
-      icon: <Target className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Target,
     },
     {
       id: 'radio',
-      title: 'الإذاعة الإسلامية',
       meta: 'بث مباشر متواصل',
+      title: 'الإذاعة الإسلامية',
       desc: 'إذاعات القرآن الكريم وكبار القراء والتفسير والسيرة مع مؤقت نوم والمفضلة.',
-      icon: <Radio className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Radio,
     },
     {
       id: 'adhkar',
-      title: 'حصن المسلم',
       meta: `${db.adhkar.length} ذكرًا · 16 تصنيفًا`,
+      title: 'حصن المسلم',
       desc: 'أذكار الصباح والمساء والنوم والصلاة مع عداد تفاعلي ومؤشر تقدم دائري.',
-      icon: <Compass className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Compass,
     },
     {
       id: 'duas',
-      title: 'الأدعية الجامعة',
       meta: `${db.duas.length} دعاءً موثقًا`,
+      title: 'الأدعية الجامعة',
       desc: 'مختارات من القرآن والسنة مع النسخ والمفضلة ومشاركة الدعاء كبطاقة مصورة.',
-      icon: <HeartHandshake className="w-5 h-5" strokeWidth={1.6} />,
+      icon: HeartHandshake,
     },
     {
       id: 'oasis',
-      title: 'واحة الإيمان',
       meta: 'مسبحة · مسابقة · 99 اسمًا',
+      title: 'واحة الإيمان',
       desc: 'سبّح بالمسبحة الإلكترونية واختبر معرفتك وتدبّر في أسماء الله الحسنى.',
-      icon: <Sparkles className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Sparkles,
     },
     {
       id: 'stories',
-      title: 'القصص الدينية',
       meta: `${db.stories.length} قصة مطوّلة`,
+      title: 'القصص الدينية',
       desc: 'قراءة هادئة مريحة للعين مع شريط تقدم القراءة والتحكم في حجم الخط.',
-      icon: <ScrollText className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Feather,
     },
     {
       id: 'library',
-      title: 'المكتبة الإسلامية',
       meta: `${db.books.length} كتابًا مرجعيًا`,
+      title: 'المكتبة الإسلامية',
       desc: 'تصفح أمهات الكتب وكتب القصص الدينية مع القارئ المدمج وإمكانية التحميل.',
-      icon: <Library className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Library,
     },
     {
       id: 'cards',
-      title: 'بطاقات مشكاة والتهنئة',
       meta: '20 تصميمًا · تخصيص فوري',
+      title: 'بطاقات مشكاة والتهنئة',
       desc: 'صمّم بطاقات رمضان والأعياد ويوم الجمعة باسمك وحمّلها بدقة عالية للمشاركة.',
-      icon: <Palette className="w-5 h-5" strokeWidth={1.6} />,
+      icon: Palette,
     },
     {
       id: 'media',
-      title: 'المرئيات والدروس',
       meta: `${db.scholars.length} علماء · ${db.episodes.length} حلقة`,
+      title: 'المرئيات والدروس',
       desc: 'دروس مرئية منظمة حسب العلماء والمواضيع مع حفظ سجل المشاهدة.',
-      icon: <Play className="w-5 h-5" strokeWidth={1.6} />,
+      icon: PlayCircle,
     },
   ];
 
-  return (
-    <>
-      <RamadanCountdownBar />
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 space-y-14 sm:space-y-20">
-      {/* Hero Split */}
-      <section className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-        <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-          <div className="text-xs font-medium text-[#A67C32] dark:text-[#D4AF5A]">
-            موسوعة إسلامية شاملة · قراءة وتدبر وذكر
-          </div>
-          <h1 className="font-amiri text-4xl sm:text-5xl lg:text-[50px] font-bold leading-[1.45] text-[#17201C] dark:text-[#F1EDE4]">
-            رحاب هادئة لكتاب{'\u00A0'}الله والذكر والعلم النافع
-          </h1>
-          <p className="text-base text-[#57635C] dark:text-[#9AA7B4] leading-[1.8] max-w-xl">
-            منصة عربية تجمع بين المصحف الشريف مع التفسير والتلاوة، وموسوعة حصن المسلم، والأدعية،
-            والدروس المرئية، والقصص التربوية، والمكتبة الإسلامية في تجربة روحانية مريحة للعين.
-          </p>
+  const go = (id: SectionId) => {
+    onNavigate(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-          <form onSubmit={handleSearchSubmit} className="max-w-lg">
-            <div className="flex items-center gap-2 p-1.5 bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-lg focus-within:border-[#0D4A3A] dark:focus-within:border-[#D4AF5A] transition-colors">
-              <Search className="w-4 h-4 text-[#57635C] dark:text-[#9AA7B4] mr-2.5 shrink-0" />
-              <input
-                type="search"
-                value={heroSearch}
-                onChange={(e) => setHeroSearch(e.target.value)}
-                placeholder="ابحث في القرآن، الأذكار، الأدعية، القصص، الكتب..."
-                className="w-full bg-transparent text-sm text-[#17201C] dark:text-[#F1EDE4] placeholder:text-[#57635C]/75 dark:placeholder:text-[#9AA7B4]/70 focus:outline-none py-2"
-                aria-label="بحث سريع في الموسوعة"
-              />
+  return (
+    <div className="pb-10">
+      {/* Full-width Slim Ramadan Countdown Banner — Strictly on Home only */}
+      <RamadanCountdownBar />
+
+      {/* Asymmetric Editorial Hero */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-14 sm:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Right Column (Text & Search) */}
+          <div className="lg:col-span-6 text-right">
+            <p className="text-xs sm:text-sm font-semibold text-[#A67C32] dark:text-[#D4AF5A] mb-3">
+              موسوعة إسلامية شاملة · قراءة وتدبر وذكر
+            </p>
+            <h1 className="font-amiri text-4xl sm:text-5xl lg:text-[50px] font-bold leading-[1.45] text-[#17201C] dark:text-[#F1EDE4]">
+              رحاب هادئة لكتاب الله
+              <br />
+              والذكر والعلم النافع
+            </h1>
+            <p className="mt-5 text-base leading-[1.85] text-[#57635C] dark:text-[#A8B4C0] max-w-xl">
+              منصة عربية تجمع بين المصحف الشريف مع التفسير والتلاوة، وموسوعة حصن المسلم، والأدعية، والدروس المرئية، والقصص التربوية، والمكتبة الإسلامية في تجربة روحانية مريحة للعين.
+            </p>
+
+            {/* Clean Search Box */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onOpenSearch(heroSearch.trim());
+              }}
+              className="mt-7 flex items-center gap-2 p-1.5 rounded-xl border border-[#E2D8C5] dark:border-[#263646] bg-[#FFFFFF] dark:bg-[#131D27] shadow-sm max-w-lg"
+            >
+              <div className="flex-1 flex items-center gap-2.5 px-3">
+                <Search className="w-4 h-4 text-[#868E89] shrink-0" />
+                <input
+                  type="search"
+                  aria-label="بحث سريع في الموسوعة"
+                  value={heroSearch}
+                  onChange={(e) => setHeroSearch(e.target.value)}
+                  placeholder="ابحث في القرآن، الأذكار، الأدعية، القصص، الكتب..."
+                  className="flex-1 bg-transparent text-sm text-[#17201C] dark:text-[#F1EDE4] placeholder:text-[#868E89] focus:outline-none py-1.5"
+                />
+              </div>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-md bg-[#0D4A3A] dark:bg-[#D4AF5A] text-[#FAF7F0] dark:text-[#0B1219] text-sm font-medium hover:opacity-95 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-[#0D4A3A] hover:bg-[#0A3B2E] dark:bg-[#D4AF5A] dark:hover:bg-[#E0BF6E] text-[#FAF7F0] dark:text-[#0B1219] text-sm font-bold transition-colors cursor-pointer shrink-0"
               >
                 بحث
               </button>
+            </form>
+
+            {/* Actions */}
+            <div className="mt-6 flex flex-wrap items-center gap-5">
+              <button
+                type="button"
+                onClick={() => onOpenSurah(1)}
+                className="px-5 py-2.5 rounded-lg border border-[#0D4A3A] dark:border-[#D4AF5A] text-[#0D4A3A] dark:text-[#D4AF5A] hover:bg-[#0D4A3A] hover:text-[#FAF7F0] dark:hover:bg-[#D4AF5A] dark:hover:text-[#0B1219] text-sm font-bold transition-colors cursor-pointer"
+              >
+                تصفح المصحف الشريف
+              </button>
+              <button
+                type="button"
+                onClick={() => go('adhkar')}
+                className="text-sm font-semibold text-[#17201C] dark:text-[#F1EDE4] hover:text-[#0D4A3A] dark:hover:text-[#D4AF5A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>أذكار اليوم</span>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
             </div>
-          </form>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => onNavigate('quran')}
-              className="px-5 py-2.5 rounded-md border border-[#0D4A3A] dark:border-[#D4AF5A] text-[#0D4A3A] dark:text-[#D4AF5A] text-sm font-medium hover:bg-[#0D4A3A] hover:text-[#FAF7F0] dark:hover:bg-[#D4AF5A] dark:hover:text-[#0B1219] transition-colors cursor-pointer"
-            >
-              تصفح المصحف الشريف
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('adhkar')}
-              className="px-5 py-2.5 rounded-md text-sm font-medium text-[#57635C] dark:text-[#9AA7B4] hover:text-[#0D4A3A] dark:hover:text-[#D4AF5A] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <span>أذكار اليوم</span>
-              <ArrowLeft className="w-4 h-4" />
-            </button>
           </div>
-        </div>
 
-        <div className="lg:col-span-6 relative min-h-[300px] sm:min-h-[380px] rounded-xl overflow-hidden border border-[#E2D8C5] dark:border-[#233242]">
-          <SafeImage
-            src={HERO_IMAGE_PATH}
-            alt="فناء إسلامي هادئ بأقواس حجرية وإضاءة الفجر الدافئة"
-            className="w-full h-full object-cover"
-            fallbackTone="#0D4A3A"
-            fallbackLabel="مشكاة للمعرفة الإسلامية"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#081512]/80 via-[#081512]/15 to-transparent" />
-          <div className="absolute bottom-0 inset-x-0 p-6 sm:p-8 text-[#FAF7F0]">
-            <p className="font-amiri text-2xl sm:text-3xl leading-relaxed">
-              ﴿{'\u00A0'}{dailySelection.ayah.text}{'\u00A0'}﴾
-            </p>
-            <div className="mt-2 flex items-center gap-2 text-xs text-[#E5D7B8]">
-              <span>{dailySelection.ayah.surah}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">آية {dailySelection.ayah.ayahNumber}</span>
+          {/* Left Column (Framed Courtyard Photograph + Verse Overlay) */}
+          <div className="lg:col-span-6">
+            <div className="relative rounded-2xl overflow-hidden border border-[#E2D8C5] dark:border-[#233242] shadow-md aspect-[4/3] bg-[#0D4A3A]">
+              <img
+                src={HERO_IMAGE_PATH}
+                alt="فناء إسلامي هادئ بأقواس حجرية وإضاءة الفجر الدافئة"
+                className="w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#061A15]/90 via-[#061A15]/25 to-transparent"
+              />
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 text-right text-[#FAF7F0]">
+                <p className="font-serif text-xl sm:text-2xl leading-[1.85] text-[#FAF7F0]">
+                  ﴿ وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ ﴾
+                </p>
+                <div className="mt-2 flex items-center gap-2 text-xs text-[#E5C57B] font-medium">
+                  <span>سورة البقرة</span>
+                  <span aria-hidden="true">·</span>
+                  <span>آية 186</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Prayer Times Utility Bar */}
-      <section
-        aria-label="مواقيت الصلاة"
-        className="border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] rounded-xl p-5 sm:p-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2D8C5]/80 dark:border-[#233242]">
-          <div>
-            <h2 className="text-lg font-bold text-[#17201C] dark:text-[#F1EDE4]">مواقيت الصلاة</h2>
-            <p className="text-xs sm:text-sm text-[#57635C] dark:text-[#9AA7B4] mt-0.5 tabular-nums">
-              الصلاة القادمة: <strong className="text-[#0D4A3A] dark:text-[#D4AF5A]">{schedule.nextPrayer.name}</strong> ({formatTimeArabic12(schedule.nextPrayer.time)}) · بعد {formatRemainingArabic(schedule.nextPrayer.minutesRemaining)}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <label htmlFor="city-select" className="sr-only">اختر المدينة</label>
+      {/* Prayer Times Card */}
+      <section aria-label="مواقيت الصلاة" className="max-w-[1240px] mx-auto px-4 sm:px-6">
+        <div className="rounded-2xl border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] p-5 sm:p-7">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#EFE8DA] dark:border-[#1E2B39]">
+            <div>
+              <h2 className="text-lg font-bold text-[#17201C] dark:text-[#F1EDE4]">
+                مواقيت الصلاة
+              </h2>
+              <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] mt-1 tabular-nums">
+                الصلاة القادمة:{' '}
+                <strong className="text-[#0D4A3A] dark:text-[#D4AF5A]">
+                  {prayer.nextPrayer.name}
+                </strong>{' '}
+                ({formatTimeArabic12(prayer.nextPrayer.time)}) · بعد{' '}
+                {formatRemainingArabic(prayer.nextPrayer.minutesRemaining)}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
               <select
-                id="city-select"
-                value={selectedCityId}
+                value={geoCoords ? 'custom' : cityId}
                 onChange={(e) => {
-                  setSelectedCityId(e.target.value);
-                  setGeoStatus('idle');
+                  setGeoCoords(null);
+                  setGeoNote(null);
+                  setCityId(e.target.value);
                 }}
-                className="appearance-none h-10 pl-9 pr-3.5 rounded-md border border-[#E2D8C5] dark:border-[#233242] bg-[#FAF7F0] dark:bg-[#0B1219] text-sm text-[#17201C] dark:text-[#F1EDE4] focus:outline-none focus:border-[#0D4A3A] dark:focus:border-[#D4AF5A] cursor-pointer"
+                aria-label="اختر المدينة"
+                className="h-10 rounded-lg border border-[#DDD2BE] dark:border-[#263646] bg-[#FAF7F0] dark:bg-[#0F1720] px-3.5 text-sm text-[#17201C] dark:text-[#F1EDE4] focus:outline-none focus:border-[#0D4A3A] cursor-pointer"
               >
-                {geoCity && <option value="geo">{geoCity.name}</option>}
-                {PRESET_CITIES.map((city) => (
-                  <option key={city.id} value={city.id}>
-                    {city.name}
+                {geoCoords && <option value="custom">موقعي الحالي</option>}
+                {PRESET_CITIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#57635C] dark:text-[#9AA7B4] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-            <button
-              type="button"
-              onClick={handleUseLocation}
-              className="h-10 px-3.5 rounded-md border border-[#E2D8C5] dark:border-[#233242] text-sm text-[#17201C] dark:text-[#F1EDE4] hover:bg-[#F2ECE0] dark:hover:bg-[#1A2734] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <MapPin className="w-4 h-4 text-[#0D4A3A] dark:text-[#D4AF5A]" />
-              <span>{geoStatus === 'locating' ? 'جارٍ التحديد…' : 'موقعي الحالي'}</span>
-            </button>
-          </div>
-        </div>
 
-        {geoStatus === 'error' && (
-          <p className="text-xs text-[#9A3412] dark:text-[#F59E0B] mt-3">
-            تعذر تحديد موقعك تلقائيًا، تم عرض مواقيت {activeCity.name}. يمكنك اختيار مدينتك من القائمة.
-          </p>
-        )}
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-5">
-          {prayerItems.map((p) => {
-            const isNext = schedule.nextPrayer.key === p.key;
-            return (
-              <div
-                key={p.key}
-                className={`p-3.5 rounded-lg text-center transition-colors ${
-                  isNext
-                    ? 'bg-[#0D4A3A] dark:bg-[#1D5C49] text-[#FAF7F0]'
-                    : 'bg-[#FAF7F0] dark:bg-[#0B1219] text-[#17201C] dark:text-[#F1EDE4]'
-                }`}
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={geoBusy}
+                className="h-10 px-4 rounded-lg border border-[#DDD2BE] dark:border-[#263646] bg-[#FAF7F0] dark:bg-[#0F1720] text-sm font-medium text-[#17201C] dark:text-[#F1EDE4] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <div className={`text-xs ${isNext ? 'text-[#E5D7B8]' : 'text-[#57635C] dark:text-[#9AA7B4]'}`}>
-                  {p.label}
+                <LocateFixed className={`w-4 h-4 text-[#0D4A3A] dark:text-[#D4AF5A] ${geoBusy ? 'animate-spin' : ''}`} />
+                <span>{geoBusy ? 'جارٍ التحديد…' : 'موقعي الحالي'}</span>
+              </button>
+            </div>
+          </div>
+
+          {geoNote && (
+            <p className="text-xs text-[#0D4A3A] dark:text-[#3AA37E] mt-3">{geoNote}</p>
+          )}
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-5">
+            {prayerRows.map((row) => {
+              const isNext = prayer.nextPrayer.key === row.key;
+              return (
+                <div
+                  key={row.key}
+                  className={`rounded-xl px-4 py-4 text-center border transition-colors ${
+                    isNext
+                      ? 'bg-[#0D4A3A] text-[#FAF7F0] border-[#0D4A3A] dark:bg-[#16382E] dark:border-[#D4AF5A]/50'
+                      : 'bg-[#FAF7F0] dark:bg-[#0F1720] border-[#EAE2D3] dark:border-[#1E2B39] text-[#17201C] dark:text-[#F1EDE4]'
+                  }`}
+                >
+                  <div
+                    className={`text-xs font-medium ${
+                      isNext ? 'text-[#E5C57B]' : 'text-[#57635C] dark:text-[#9AA7B4]'
+                    }`}
+                  >
+                    {row.label}
+                  </div>
+                  <div className="text-lg font-bold mt-1.5 tabular-nums">
+                    {formatTimeArabic12(row.time)}
+                  </div>
                 </div>
-                <div className="text-lg font-bold mt-1 tabular-nums">{formatTimeArabic12(p.time)}</div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Daily Reflections Trio */}
-      <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-4">
+      {/* Daily Picks (مختارات اليوم) */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 mt-14">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 mb-6 border-b border-[#E5DCCB] dark:border-[#233242]">
           <div>
-            <h2 className="font-amiri text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
+            <h2 className="font-serif text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
               مختارات اليوم
             </h2>
-            <p className="text-xs text-[#57635C] dark:text-[#9AA7B4] mt-1">
-              {pickOffset === 0
-                ? `تتجدد تلقائيًا يوميًا · ${dailySelection.hijriDateLabel || dailySelection.gregorianDateLabel}`
-                : 'تصفح مختارات إضافية من الوحي والأثر'}
+            <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] mt-1">
+              تتجدد تلقائيًا يوميًا{daily.hijriDateLabel ? ` · ${daily.hijriDateLabel}` : ''}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {pickOffset !== 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPickOffset(0);
-                  setShowTafsir(false);
-                }}
-                className="px-3 py-1.5 rounded-md border border-[#E2D8C5] dark:border-[#233242] text-xs text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4] cursor-pointer"
-              >
-                اختيار اليوم
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setPickOffset((prev) => prev + 1);
-                setShowTafsir(false);
-              }}
-              className="px-3.5 py-1.5 rounded-md bg-[#E8F0EC] dark:bg-[#122923] text-[#0D4A3A] dark:text-[#3AA37E] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>تجديد المختارات</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPickOffset((o) => o + 1);
+              setShowTafsir(false);
+            }}
+            className="px-4 py-2 rounded-lg border border-[#E2D8C5] dark:border-[#263646] bg-[#FFFFFF] dark:bg-[#131D27] text-xs font-semibold text-[#17201C] dark:text-[#F1EDE4] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] inline-flex items-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>تجديد المختارات</span>
+          </button>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6 items-stretch">
-          {/* Ayah of the Day */}
-          <article className="flex flex-col justify-between bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-xl p-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Ayah Card */}
+          <article className="rounded-xl border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
-                <span>آية اليوم</span>
-                <span>{dailySelection.ayah.surah} · {dailySelection.ayah.ayahNumber}</span>
+              <div className="flex items-center justify-between text-xs mb-4">
+                <span className="font-semibold text-[#A67C32] dark:text-[#D4AF5A]">آية اليوم</span>
+                <span className="text-[#A67C32] dark:text-[#D4AF5A] tabular-nums">
+                  {daily.ayah.surah} · {daily.ayah.ayahNumber}
+                </span>
               </div>
-              <p className="font-amiri text-2xl sm:text-[26px] leading-[1.9] text-[#0D4A3A] dark:text-[#F1EDE4]">
-                ﴿{'\u00A0'}{dailySelection.ayah.text}{'\u00A0'}﴾
+              <p className="font-serif text-[23px] leading-[1.95] text-[#0D4A3A] dark:text-[#F1EDE4]">
+                ﴿ {daily.ayah.text} ﴾
               </p>
               {showTafsir && (
-                <p className="mt-4 pt-4 border-t border-[#E2D8C5] dark:border-[#233242] text-sm text-[#57635C] dark:text-[#9AA7B4] leading-[1.85]">
-                  {dailySelection.ayah.tafsir}
+                <p className="mt-4 p-3 rounded-lg bg-[#FAF7F0] dark:bg-[#0F1720] text-xs leading-relaxed text-[#4A5550] dark:text-[#B5C0CA]">
+                  {daily.ayah.tafsir}
                 </p>
               )}
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2D8C5]/70 dark:border-[#233242] flex items-center justify-between gap-3">
+            <div className="mt-6 pt-4 border-t border-[#EFE8DA] dark:border-[#1E2B39] flex items-center justify-between text-xs">
               <button
                 type="button"
-                onClick={() => setShowTafsir((prev) => !prev)}
-                className="text-sm font-medium text-[#0D4A3A] dark:text-[#D4AF5A] hover:underline cursor-pointer"
+                onClick={() => setShowTafsir((v) => !v)}
+                className="font-semibold text-[#0D4A3A] dark:text-[#3AA37E] hover:underline cursor-pointer"
               >
-                {showTafsir ? 'إخفاء التفسير' : 'عرض التفسير الميسر'}
+                {showTafsir ? 'إخفاء التفسير الميسر' : 'عرض التفسير الميسر'}
               </button>
               <button
                 type="button"
-                onClick={() => onOpenSurah(dailySelection.ayah.surahNumber)}
-                className="text-xs text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4] cursor-pointer"
+                onClick={() => onOpenSurah(daily.ayah.surahNumber)}
+                className="text-[#57635C] dark:text-[#9AA7B4] hover:text-[#17201C] dark:hover:text-[#F1EDE4] cursor-pointer"
               >
                 فتح السورة
               </button>
             </div>
           </article>
 
-          {/* Hadith of the Day */}
-          <article className="flex flex-col justify-between bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-xl p-6">
+          {/* Hadith Card */}
+          <article className="rounded-xl border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
-                <span>حديث اليوم</span>
-                <span>{dailySelection.hadith.narrator}</span>
+              <div className="flex items-center justify-between text-xs mb-4">
+                <span className="font-semibold text-[#A67C32] dark:text-[#D4AF5A]">حديث اليوم</span>
+                <span className="text-[#A67C32] dark:text-[#D4AF5A]">{daily.hadith.narrator}</span>
               </div>
-              <p className="font-amiri text-xl sm:text-[22px] leading-[1.9] text-[#17201C] dark:text-[#F1EDE4]">
-                {dailySelection.hadith.text}
+              <p className="font-serif text-[21px] leading-[1.95] text-[#17201C] dark:text-[#F1EDE4]">
+                {daily.hadith.text}
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2D8C5]/70 dark:border-[#233242] text-xs text-[#57635C] dark:text-[#9AA7B4] leading-relaxed">
-              {dailySelection.hadith.benefit}
-            </div>
+            <p className="mt-6 pt-4 border-t border-[#EFE8DA] dark:border-[#1E2B39] text-xs leading-relaxed text-[#57635C] dark:text-[#9AA7B4]">
+              {daily.hadith.benefit}
+            </p>
           </article>
 
-          {/* Featured Dua */}
-          <article className="flex flex-col justify-between bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-xl p-6">
+          {/* Dua Card */}
+          <article className="rounded-xl border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between text-xs text-[#A67C32] dark:text-[#D4AF5A] mb-4">
-                <span>دعاء مختار</span>
-                <span>{dailySelection.dua.source}</span>
+              <div className="flex items-center justify-between text-xs mb-4">
+                <span className="font-semibold text-[#A67C32] dark:text-[#D4AF5A]">دعاء مختار</span>
+                <span className="text-[#A67C32] dark:text-[#D4AF5A]">{daily.dua.source}</span>
               </div>
               <h3 className="text-sm font-bold text-[#0D4A3A] dark:text-[#3AA37E] mb-2">
-                {dailySelection.dua.title}
+                {daily.dua.title}
               </h3>
-              <p className="font-amiri text-xl leading-[1.9] text-[#17201C] dark:text-[#F1EDE4]">
-                {dailySelection.dua.text}
+              <p className="font-serif text-[19px] leading-[1.95] text-[#17201C] dark:text-[#F1EDE4]">
+                {daily.dua.text}
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-[#E2D8C5]/70 dark:border-[#233242]">
-              <button
-                type="button"
-                onClick={() => onNavigate('duas')}
-                className="text-sm font-medium text-[#0D4A3A] dark:text-[#D4AF5A] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>تصفح موسوعة الأدعية</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => go('duas')}
+              className="mt-6 pt-4 border-t border-[#EFE8DA] dark:border-[#1E2B39] w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0D4A3A] dark:text-[#D4AF5A] hover:underline cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>تصفح موسوعة الأدعية</span>
+            </button>
           </article>
         </div>
       </section>
 
-      {/* Gateways Directory */}
-      <section className="space-y-6">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-4">
-          <h2 className="font-amiri text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
+      {/* Sections Directory (أقسام الموسوعة) */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 mb-6 border-b border-[#E5DCCB] dark:border-[#233242]">
+          <h2 className="font-serif text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
             أقسام الموسوعة
           </h2>
           <span className="text-xs text-[#57635C] dark:text-[#9AA7B4]">
@@ -475,55 +490,98 @@ export function HomeView({
           </span>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {gateways.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => {
-                onNavigate(g.id);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="group text-right bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] rounded-xl p-6 transition-colors flex flex-col justify-between cursor-pointer"
-            >
-              <div>
-                <div className="flex items-center justify-between text-[#0D4A3A] dark:text-[#D4AF5A] mb-4">
-                  {g.icon}
-                  <span className="text-xs text-[#57635C] dark:text-[#9AA7B4] tabular-nums">{g.meta}</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {sectionCards.map((card) => {
+            const Icon = card.icon;
+            const locked = card.id === 'ramadan' && isRamadanLocked;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    onNavigate(card.id);
+                    return;
+                  }
+                  go(card.id);
+                }}
+                className={`group text-right rounded-xl p-6 transition-colors flex flex-col justify-between cursor-pointer border ${
+                  locked
+                    ? 'bg-[#FAF7F0]/90 dark:bg-[#101922] border-dashed border-[#D4AF37]/55 opacity-85 hover:opacity-100'
+                    : 'bg-[#FFFFFF] dark:bg-[#131D27] border-[#E2D8C5] dark:border-[#233242] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <Icon
+                      className={`w-5 h-5 ${
+                        locked
+                          ? 'text-[#B8922E] dark:text-[#D4AF37]'
+                          : 'text-[#0D4A3A] dark:text-[#D4AF5A]'
+                      }`}
+                      strokeWidth={1.7}
+                    />
+                    {locked ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D4AF37]/20 text-[#7A5D14] dark:text-[#E8CE82] text-[11px] font-bold">
+                        <Lock className="w-3 h-3" />
+                        <span>قريباً</span>
+                      </span>
+                    ) : (
+                      <span className="text-xs text-[#57635C] dark:text-[#9AA7B4]">
+                        {card.meta}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-lg font-bold text-[#17201C] dark:text-[#F1EDE4] group-hover:text-[#0D4A3A] dark:group-hover:text-[#D4AF5A] transition-colors">
+                    {card.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#57635C] dark:text-[#9AA7B4] mt-2">
+                    {card.desc}
+                  </p>
                 </div>
-                <h3 className="text-lg font-bold text-[#17201C] dark:text-[#F1EDE4] group-hover:text-[#0D4A3A] dark:group-hover:text-[#D4AF5A] transition-colors">
-                  {g.title}
-                </h3>
-                <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] mt-2 leading-relaxed">
-                  {g.desc}
-                </p>
-              </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-[#0D4A3A] dark:text-[#D4AF5A]">
-                <span>دخول القسم</span>
-                <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-              </div>
-            </button>
-          ))}
+
+                <div
+                  className={`mt-5 inline-flex items-center gap-1.5 text-xs font-bold ${
+                    locked
+                      ? 'text-[#8C6D1F] dark:text-[#D9C48A]'
+                      : 'text-[#0D4A3A] dark:text-[#D4AF5A]'
+                  }`}
+                >
+                  {locked ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>مغلق مؤقتاً · ترقبوه قريباً</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>دخول القسم</span>
+                      <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+                    </>
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Latest Episodes */}
-      <section className="space-y-6">
-        <div className="flex items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-4">
-          <h2 className="font-amiri text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
+      {/* Latest Added Episodes (أحدث الحلقات المضافة) */}
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3 pb-4 mb-6 border-b border-[#E5DCCB] dark:border-[#233242]">
+          <h2 className="font-serif text-3xl font-bold text-[#17201C] dark:text-[#F1EDE4]">
             أحدث الحلقات المضافة
           </h2>
           <button
             type="button"
-            onClick={() => onNavigate('media')}
-            className="text-sm font-medium text-[#0D4A3A] dark:text-[#D4AF5A] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            onClick={() => go('media')}
+            className="text-sm font-semibold text-[#0D4A3A] dark:text-[#D4AF5A] inline-flex items-center gap-1 hover:underline cursor-pointer"
           >
             <span>عرض جميع الحلقات</span>
             <ArrowLeft className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {latestEpisodes.map((ep) => {
             const scholar = db.scholars.find((s) => s.id === ep.scholarId);
             return (
@@ -531,35 +589,41 @@ export function HomeView({
                 key={ep.id}
                 type="button"
                 onClick={() => onPlayEpisode(ep)}
-                className="group text-right bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] rounded-xl overflow-hidden transition-colors cursor-pointer flex flex-col"
+                className="group text-right rounded-xl border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] overflow-hidden hover:border-[#0D4A3A] dark:hover:border-[#D4AF5A] transition-colors cursor-pointer flex flex-col"
               >
-                <div className="relative h-36 bg-[#0A1922] overflow-hidden">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#17201C]">
                   <SafeImage
                     src={`https://i.ytimg.com/vi/${ep.youtubeId}/hqdefault.jpg`}
                     alt={ep.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                    fallbackTone="#0D4A3A"
+                    fallbackTitle={ep.title}
+                    fallbackTone={scholar?.accentColor ?? '#0D4A3A'}
+                    aspectClassName="aspect-video"
+                    className="group-hover:scale-105 transition-transform duration-300"
                   />
-                  <div className="absolute inset-0 bg-[#0B1219]/25 flex items-center justify-center">
-                    <div className="w-11 h-11 rounded-full bg-[#0B1219]/65 border border-[#D4AF5A]/80 flex items-center justify-center text-[#FAF7F0] group-hover:scale-105 transition-transform">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-black/20 flex items-center justify-center"
+                  >
+                    <span className="h-11 w-11 rounded-full bg-[#0D4A3A]/90 border border-[#D4AF5A]/60 text-[#FAF7F0] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
                       <Play className="w-4 h-4 fill-current" />
-                    </div>
-                  </div>
-                  <span className="absolute bottom-2.5 left-2.5 text-[11px] font-medium text-[#FAF7F0] bg-[#0B1219]/80 px-2 py-0.5 rounded tabular-nums">
+                    </span>
+                  </span>
+                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[11px] font-medium text-white">
                     {ep.duration}
                   </span>
                 </div>
+
                 <div className="p-4 flex-1 flex flex-col justify-between">
                   <div>
-                    <div className="text-[11px] text-[#A67C32] dark:text-[#D4AF5A] mb-1">
+                    <div className="text-[11px] font-semibold text-[#A67C32] dark:text-[#D4AF5A]">
                       {ep.topic}
                     </div>
-                    <h3 className="text-sm font-bold text-[#17201C] dark:text-[#F1EDE4] leading-snug line-clamp-2">
+                    <h3 className="text-base font-bold text-[#17201C] dark:text-[#F1EDE4] mt-1 leading-snug line-clamp-2">
                       {ep.title}
                     </h3>
                   </div>
-                  <div className="text-xs text-[#57635C] dark:text-[#9AA7B4] mt-3">
-                    {scholar?.name ?? 'محاضر زائر'}
+                  <div className="text-xs text-[#57635C] dark:text-[#9AA7B4] mt-3 truncate">
+                    {scholar?.name ?? ep.channelName}
                   </div>
                 </div>
               </button>
@@ -567,7 +631,6 @@ export function HomeView({
           })}
         </div>
       </section>
-      </div>
-    </>
+    </div>
   );
 }

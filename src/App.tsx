@@ -22,6 +22,9 @@ import { MediaView } from './components/MediaView';
 import { StoriesView } from './components/StoriesView';
 import { LibraryView } from './components/LibraryView';
 import { GreetingCardsView } from './components/GreetingCardsView';
+import { RamadanView } from './components/ramadan/RamadanView';
+import { RamadanLockedModal } from './components/ramadan/RamadanLockedModal';
+import { IS_RAMADAN_LOCKED } from './config/ramadanConfig';
 
 export default function App() {
   const {
@@ -52,6 +55,30 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>('home');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchSeed, setSearchSeed] = useState('');
+  const [ramadanLockedModalOpen, setRamadanLockedModalOpen] = useState(false);
+
+  // Guard direct URL visits (e.g., /ramadan, #ramadan, ?section=ramadan) when locked
+  useEffect(() => {
+    const checkDirectRamadanUrl = () => {
+      if (!IS_RAMADAN_LOCKED) return;
+      const pathHit = /^\/ramadan(\/|$)/i.test(window.location.pathname);
+      const hashHit = /^#\/?ramadan(\/|$)/i.test(window.location.hash);
+      const params = new URLSearchParams(window.location.search);
+      const queryHit = params.get('section')?.toLowerCase() === 'ramadan';
+      if (pathHit || hashHit || queryHit) {
+        window.history.replaceState(null, '', '/');
+        setActiveSection('home');
+        setRamadanLockedModalOpen(true);
+      }
+    };
+    checkDirectRamadanUrl();
+    window.addEventListener('popstate', checkDirectRamadanUrl);
+    window.addEventListener('hashchange', checkDirectRamadanUrl);
+    return () => {
+      window.removeEventListener('popstate', checkDirectRamadanUrl);
+      window.removeEventListener('hashchange', checkDirectRamadanUrl);
+    };
+  }, []);
 
   const [quranSurahTarget, setQuranSurahTarget] = useState<number | null>(null);
   const [adhkarCatTarget, setAdhkarCatTarget] = useState<string | null>(null);
@@ -176,6 +203,10 @@ export default function App() {
   }, []);
 
   const navigateClean = (section: SectionId) => {
+    if (section === 'ramadan' && IS_RAMADAN_LOCKED) {
+      setRamadanLockedModalOpen(true);
+      return;
+    }
     setActiveSection(section);
     if (section !== 'quran') setQuranSurahTarget(null);
     if (section !== 'adhkar') setAdhkarCatTarget(null);
@@ -241,6 +272,7 @@ export default function App() {
         onOpenSearch={() => handleOpenSearch('')}
         theme={theme}
         onToggleTheme={toggleTheme}
+        isRamadanLocked={IS_RAMADAN_LOCKED}
       />
 
       {/* In-app daily Khatmah reminder banner */}
@@ -297,6 +329,7 @@ export default function App() {
             db={db}
             onNavigate={navigateClean}
             onOpenSearch={handleOpenSearch}
+            isRamadanLocked={IS_RAMADAN_LOCKED}
             onOpenSurah={(num) => {
               setQuranSurahTarget(num);
               setActiveSection('quran');
@@ -404,9 +437,13 @@ export default function App() {
         )}
 
         {activeSection === 'cards' && <GreetingCardsView />}
+
+        {activeSection === 'ramadan' && !IS_RAMADAN_LOCKED && (
+          <RamadanView onOpenCards={() => navigateClean('cards')} />
+        )}
       </main>
 
-      <Footer onNavigate={navigateClean} />
+      <Footer onNavigate={navigateClean} isRamadanLocked={IS_RAMADAN_LOCKED} />
 
       {/* Persistent Global Radio Mini-Player */}
       {showRadioMiniPlayer && radioStation && (
@@ -458,6 +495,11 @@ export default function App() {
         db={db}
         initialQuery={searchSeed}
         onSelectResult={handleSelectSearchResult}
+      />
+
+      <RamadanLockedModal
+        open={ramadanLockedModalOpen}
+        onClose={() => setRamadanLockedModalOpen(false)}
       />
     </div>
   );

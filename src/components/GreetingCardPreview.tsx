@@ -1,242 +1,271 @@
-import { GreetingCard } from '../types';
+import {
+  GreetingCard,
+  GreetingCardNameColor,
+  GreetingCardNameFont,
+  GreetingCardSize,
+  GreetingCardThemeId,
+} from '../types';
+import { GREETING_NAME_FONTS, resolveCardPalette } from '../utils/greetingCardCanvas';
 
 interface GreetingCardPreviewProps {
   card: GreetingCard;
+  senderName?: string;
+  size?: GreetingCardSize;
+  nameColor?: GreetingCardNameColor;
+  nameFont?: GreetingCardNameFont;
+  nameSizePx?: number;
+  themeId?: GreetingCardThemeId;
+  className?: string;
 }
 
-function CornerMedallionsSvg({ stroke, fillTop, fillBottom }: { stroke: string; fillTop: string; fillBottom: string }) {
-  const corners = [
-    { x: 12, y: 12, fill: fillTop },
-    { x: 308, y: 12, fill: fillTop },
-    { x: 12, y: 308, fill: fillBottom },
-    { x: 308, y: 308, fill: fillBottom },
-  ];
-  return (
-    <g>
-      {corners.map((c, idx) => (
-        <g key={idx} transform={`translate(${c.x},${c.y})`}>
-          <circle r="4.5" fill={c.fill} />
-          <polygon points="0,-3.6 3.6,0 0,3.6 -3.6,0" fill="none" stroke={stroke} strokeWidth="0.9" />
-          <circle r="1.4" fill={stroke} />
-        </g>
-      ))}
-    </g>
-  );
-}
+export function GreetingCardPreview({
+  card,
+  senderName = '',
+  size = 'square',
+  nameColor,
+  nameFont = 'amiri-bold',
+  nameSizePx = 22,
+  themeId = 'original',
+  className = '',
+}: GreetingCardPreviewProps) {
+  const { palette, isLight } = resolveCardPalette(card, themeId);
+  const resolvedColor = nameColor ?? card.defaultNameColor;
+  const colorHex =
+    resolvedColor === 'gold'
+      ? isLight
+        ? '#0D4A3A'
+        : '#E5C57B'
+      : resolvedColor === 'white'
+      ? '#FAF7F0'
+      : '#17201C';
 
-function CrownEmblemSvg({ card }: { card: GreetingCard }) {
-  const stroke = card.palette.border;
-  const accent = card.palette.accent;
-  const bgTop = card.palette.bgTop;
-
-  if (card.category === 'ramadan' || card.motif === 'lantern') {
-    return (
-      <g>
-        {/* Outer slim hanging lanterns framing the arch shoulders */}
-        <g stroke={stroke} strokeWidth="0.9" opacity="0.7" fill="none">
-          <line x1="48" y1="12" x2="48" y2="40" />
-          <polygon points="41,44 55,44 58,56 48,66 38,56" fill={stroke} fillOpacity="0.18" />
-          <circle cx="48" cy="54" r="2.2" fill={accent} stroke="none" opacity="0.9" />
-
-          <line x1="272" y1="12" x2="272" y2="40" />
-          <polygon points="265,44 279,44 282,56 272,66 262,56" fill={stroke} fillOpacity="0.18" />
-          <circle cx="272" cy="54" r="2.2" fill={accent} stroke="none" opacity="0.9" />
-        </g>
-        {/* Central glowing crescent perched at the arch apex */}
-        <g transform="translate(160,36)">
-          <circle cx="0" cy="0" r="11" fill={accent} opacity="0.96" />
-          <circle cx="4" cy="-1.6" r="8.8" fill={bgTop} />
-          <polygon
-            points="7.8,-6.5 8.8,-3.8 11.6,-3.8 9.4,-2 10.2,0.8 7.8,-1 5.4,0.8 6.2,-2 4,-3.8 6.8,-3.8"
-            fill={accent}
-          />
-        </g>
-      </g>
-    );
-  }
-
-  if (card.category === 'eid' || card.motif === 'arch' || card.motif === 'filigree') {
-    return (
-      <g>
-        <circle cx="160" cy="36" r="10.5" fill={bgTop} />
-        <polygon points="160,26 163.5,32.5 170,36 163.5,39.5 160,46 156.5,39.5 150,36 156.5,32.5" fill={stroke} opacity="0.96" />
-        <circle cx="160" cy="36" r="3" fill={bgTop} />
-        <circle cx="160" cy="36" r="1.4" fill={accent} />
-
-        <polygon points="114,46 116.5,50 114,54 111.5,50" fill={accent} opacity="0.72" />
-        <polygon points="206,46 208.5,50 206,54 203.5,50" fill={accent} opacity="0.72" />
-      </g>
-    );
-  }
-
-  if (card.category === 'friday' || card.motif === 'rosette' || card.motif === 'sunburst') {
-    return (
-      <g>
-        <circle cx="160" cy="166" r="88" fill="none" stroke={stroke} strokeWidth="0.9" opacity="0.14" />
-        <circle cx="160" cy="166" r="80" fill="none" stroke={stroke} strokeWidth="0.6" opacity="0.1" />
-        <g transform="translate(160,36)">
-          <circle r="10" fill={bgTop} />
-          <rect x="-5.5" y="-5.5" width="11" height="11" fill="none" stroke={stroke} strokeWidth="1" opacity="0.95" />
-          <rect x="-5.5" y="-5.5" width="11" height="11" transform="rotate(45)" fill="none" stroke={stroke} strokeWidth="1" opacity="0.95" />
-          <circle r="2.2" fill={accent} />
-        </g>
-      </g>
-    );
-  }
-
-  return (
-    <g>
-      <g transform="translate(160,166)" stroke={stroke} fill="none" opacity="0.1" strokeWidth="0.9">
-        <rect x="-72" y="-72" width="144" height="144" />
-        <rect x="-72" y="-72" width="144" height="144" transform="rotate(45)" />
-      </g>
-      <g transform="translate(160,36)">
-        <circle r="9.5" fill={bgTop} />
-        <polygon points="0,-8 8,0 0,8 -8,0" fill="none" stroke={stroke} strokeWidth="1.1" />
-        <polygon points="0,-4 4,0 0,4 -4,0" fill={accent} />
-      </g>
-    </g>
-  );
-}
-
-export function GreetingCardPreview({ card }: GreetingCardPreviewProps) {
-  const { palette } = card;
-  const patternId = `arabesque-${card.id}`;
+  const fontCfg =
+    GREETING_NAME_FONTS.find((f) => f.id === nameFont) ?? GREETING_NAME_FONTS[0];
+  const isStory = size === 'story';
+  const showLanterns = card.category === 'ramadan' || card.motif === 'lantern';
 
   return (
     <div
-      className="relative aspect-square w-full overflow-hidden rounded-xl flex flex-col justify-between px-[13%] pt-[20%] pb-[13%] text-center select-none"
+      dir="rtl"
       style={{
-        background: `radial-gradient(circle at 50% 48%, ${palette.bgRadial} 0%, transparent 72%), linear-gradient(135deg, ${palette.bgTop} 0%, ${palette.bgBottom} 100%)`,
+        background: `linear-gradient(160deg, ${palette.bgTop} 0%, ${palette.bgBottom} 100%)`,
+        color: palette.text,
       }}
+      className={`relative overflow-hidden select-none flex flex-col items-center text-center ${
+        isStory ? 'aspect-[9/16] px-6 pt-8 pb-12 justify-between' : 'aspect-square px-5 pt-4 pb-8 justify-center'
+      } ${className}`}
     >
-      {/* Architectural SVG overlay: arabesque pattern, outer hairline frame, double mihrab arch & crown emblem */}
-      <svg
-        viewBox="0 0 320 320"
-        className="absolute inset-0 w-full h-full pointer-events-none"
+      {/* Subtle geometric lattice overlay */}
+      <div
         aria-hidden="true"
-      >
-        <defs>
-          <pattern id={patternId} width="42" height="42" patternUnits="userSpaceOnUse">
-            <g
-              stroke={palette.border}
-              strokeWidth="0.55"
-              fill="none"
-              opacity={card.isLight ? '0.08' : '0.06'}
-              transform="translate(21,21)"
-            >
-              <rect x="-9" y="-9" width="18" height="18" />
-              <rect x="-9" y="-9" width="18" height="18" transform="rotate(45)" />
-              <circle cx="0" cy="0" r="3.6" />
-            </g>
-          </pattern>
-        </defs>
+        style={{
+          backgroundImage: `radial-gradient(${isLight ? 'rgba(13,74,58,0.08)' : 'rgba(229,197,123,0.1)'} 1px, transparent 1px)`,
+          backgroundSize: '20px 20px',
+        }}
+        className="absolute inset-0 pointer-events-none"
+      />
 
-        <rect width="320" height="320" fill={`url(#${patternId})`} />
+      {/* Soft radial center glow */}
+      <div
+        aria-hidden="true"
+        style={{
+          background: `radial-gradient(circle at 50% 42%, ${palette.bgRadial} 0%, transparent 66%)`,
+        }}
+        className="absolute inset-0 pointer-events-none"
+      />
 
-        {/* Outer clean hairline border */}
-        <rect
-          x="12"
-          y="12"
-          width="296"
-          height="296"
+      {/* Subtle hanging lanterns (Ramadan cards) */}
+      {showLanterns && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 300 110"
+          className="absolute inset-x-0 top-0 w-full h-24 pointer-events-none opacity-40"
           fill="none"
-          stroke={palette.border}
-          strokeWidth="1.1"
-          opacity="0.82"
-        />
-
-        {/* Architectural Pointed Islamic Mihrab Arch (Double Line) */}
-        <path
-          d="M 28,289 L 28,96 C 28,61 114,49 160,35 C 206,49 292,61 292,96 L 292,289 Z"
-          fill={card.isLight ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.025)'}
-          stroke={palette.border}
-          strokeWidth="1.2"
-          opacity="0.92"
-        />
-        <path
-          d="M 33,284 L 33,99 C 33,67 116,55 160,41 C 204,55 287,67 287,99 L 287,284 Z"
-          fill="none"
-          stroke={palette.border}
-          strokeWidth="0.65"
-          opacity="0.45"
-        />
-
-        {/* Arch base foot diamonds */}
-        <polygon points="28,286.5 30.5,289 28,291.5 25.5,289" fill={palette.border} />
-        <polygon points="292,286.5 294.5,289 292,291.5 289.5,289" fill={palette.border} />
-
-        <CrownEmblemSvg card={card} />
-        <CornerMedallionsSvg
-          stroke={palette.border}
-          fillTop={palette.bgTop}
-          fillBottom={palette.bgBottom}
-        />
-      </svg>
-
-      {/* Top Kicker & Bold Classic Amiri Headline */}
-      <div className="relative z-10 flex flex-col items-center gap-1.5">
-        <div
-          className="font-cairo text-[9px] font-semibold tracking-wide inline-flex items-center gap-1.5 leading-none"
-          style={{ color: palette.muted }}
         >
-          <span className="w-3 h-px opacity-55" style={{ backgroundColor: palette.border }} aria-hidden="true" />
-          <span>{card.kicker}</span>
-          <span className="w-3 h-px opacity-55" style={{ backgroundColor: palette.border }} aria-hidden="true" />
-        </div>
-        <h3
-          className="font-amiri text-[19px] sm:text-[20px] font-bold leading-[1.45] pt-0.5"
+          <g stroke={palette.accent} strokeWidth="1.2">
+            <line x1="48" y1="0" x2="48" y2="34" />
+            <polygon points="40,34 56,34 60,46 56,60 40,60 36,46" fill={palette.accent} fillOpacity="0.16" />
+            <line x1="48" y1="60" x2="48" y2="66" />
+            <line x1="252" y1="0" x2="252" y2="34" />
+            <polygon points="244,34 260,34 264,46 260,60 244,60 240,46" fill={palette.accent} fillOpacity="0.16" />
+            <line x1="252" y1="60" x2="252" y2="66" />
+            <line x1="88" y1="0" x2="88" y2="18" />
+            <circle cx="88" cy="24" r="5" fill={palette.accent} fillOpacity="0.2" />
+            <line x1="212" y1="0" x2="212" y2="18" />
+            <circle cx="212" cy="24" r="5" fill={palette.accent} fillOpacity="0.2" />
+          </g>
+        </svg>
+      )}
+
+      {/* Subtle central rosette (Friday cards) */}
+      {card.category === 'friday' && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 200 200"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 pointer-events-none opacity-10"
+          fill="none"
+        >
+          <circle cx="100" cy="100" r="80" stroke={palette.accent} strokeWidth="1.2" />
+          <rect x="44" y="44" width="112" height="112" stroke={palette.accent} strokeWidth="1.2" />
+          <rect
+            x="44"
+            y="44"
+            width="112"
+            height="112"
+            transform="rotate(45 100 100)"
+            stroke={palette.accent}
+            strokeWidth="1.2"
+          />
+        </svg>
+      )}
+
+      {/* Outer Frame */}
+      <div
+        aria-hidden="true"
+        style={{ borderColor: palette.border }}
+        className="absolute inset-2.5 border pointer-events-none"
+      />
+      {/* Inner Frame */}
+      <div
+        aria-hidden="true"
+        style={{ borderColor: palette.border }}
+        className="absolute inset-4 border pointer-events-none opacity-75"
+      />
+
+      {/* Corner Diamond Ornaments */}
+      {[
+        'top-[6px] right-[6px]',
+        'top-[6px] left-[6px]',
+        'bottom-[6px] right-[6px]',
+        'bottom-[6px] left-[6px]',
+      ].map((pos, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          style={{ borderColor: palette.accent, backgroundColor: palette.bgBottom }}
+          className={`absolute w-2.5 h-2.5 rotate-45 border pointer-events-none ${pos}`}
+        />
+      ))}
+
+      {/* Inner Corner L-Brackets */}
+      {[
+        'top-4 right-4 border-t-2 border-r-2',
+        'top-4 left-4 border-t-2 border-l-2',
+        'bottom-4 right-4 border-b-2 border-r-2',
+        'bottom-4 left-4 border-b-2 border-l-2',
+      ].map((pos, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          style={{ borderColor: palette.accent }}
+          className={`absolute w-4 h-4 pointer-events-none ${pos}`}
+        />
+      ))}
+
+      {/* Top Crescent + Mihrab Arch */}
+      <div className={`relative z-10 flex flex-col items-center w-full ${isStory ? 'pt-2' : ''}`}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 240 62"
+          className={isStory ? 'w-44 h-12' : 'w-40 h-9'}
+          fill="none"
+        >
+          <path
+            d="M18 58 Q18 16 120 10 Q222 16 222 58"
+            stroke={palette.border}
+            strokeWidth="1.2"
+            opacity="0.7"
+          />
+          <path
+            d="M123 18a11 11 0 1 0 0 20 8.8 8.8 0 1 1 0-20z"
+            fill={palette.accent}
+          />
+          <circle cx="127" cy="24" r="2" fill={palette.accent} />
+        </svg>
+
+        <p
           style={{ color: palette.accent }}
+          className="font-sans text-[10px] font-semibold -mt-2 flex items-center gap-1.5"
+        >
+          <span className="w-4 h-[1px] opacity-60" style={{ backgroundColor: palette.accent }} />
+          <span>{card.kicker}</span>
+          <span className="w-4 h-[1px] opacity-60" style={{ backgroundColor: palette.accent }} />
+        </p>
+
+        <h3
+          style={{ color: palette.accent }}
+          className={`font-serif font-bold leading-snug mt-0.5 ${
+            isStory ? 'text-[26px]' : 'text-[20px] sm:text-[23px]'
+          }`}
         >
           {card.title}
         </h3>
-        <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
-          <span className="h-px w-10 opacity-55" style={{ backgroundColor: palette.border }} />
+
+        <div className="flex items-center gap-1.5 my-1.5">
+          <span className="w-8 h-[1px] opacity-60" style={{ backgroundColor: palette.accent }} />
           <span
-            className="w-1.5 h-1.5 rotate-45 inline-block"
-            style={{ backgroundColor: palette.border }}
+            className="w-1.5 h-1.5 rotate-45"
+            style={{ backgroundColor: palette.accent }}
           />
-          <span className="h-px w-10 opacity-55" style={{ backgroundColor: palette.border }} />
+          <span className="w-8 h-[1px] opacity-60" style={{ backgroundColor: palette.accent }} />
         </div>
       </div>
 
-      {/* Main Message in Vocalized Amiri */}
-      <div className="relative z-10 my-auto pt-1">
+      {/* Body Text & Reference */}
+      <div className={`relative z-10 flex flex-col items-center justify-center px-2 ${isStory ? 'flex-1' : 'mt-1'}`}>
         <p
-          className="font-amiri text-[12.5px] sm:text-[13px] leading-[1.95] line-clamp-3"
-          style={{ color: palette.text }}
+          className={`font-serif max-w-[30ch] ${
+            isStory ? 'text-[14px] leading-[1.9]' : 'text-[12px] sm:text-[12.5px] leading-[1.68]'
+          }`}
         >
           {card.text}
         </p>
-        <div
-          className="font-cairo text-[9px] font-medium mt-2 opacity-90 leading-snug"
+        <p
           style={{ color: palette.muted }}
+          className="font-sans text-[9.5px] sm:text-[10px] mt-1.5"
         >
           {card.reference}
-        </div>
+        </p>
+
+        {senderName.trim() && (
+          <div className={isStory ? 'mt-4' : 'mt-2'}>
+            <div style={{ color: palette.muted }} className="font-sans text-[9px]">
+              إهداء من
+            </div>
+            <div
+              style={{
+                color: colorHex,
+                fontFamily: fontCfg.family,
+                fontWeight: fontCfg.weight,
+                fontSize: `${nameSizePx}px`,
+              }}
+              className="leading-tight mt-0.5"
+            >
+              {senderName}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Bottom Seal Notch breaking the outer bottom frame */}
-      <div className="absolute bottom-[3px] inset-x-0 z-10 flex items-center justify-center gap-1.5">
+      {/* Ornamental Bottom Mishkat Cartouche (anchored centered on the inner border) */}
+      <div className="absolute bottom-[7px] left-1/2 -translate-x-1/2 z-20 flex items-center justify-center gap-1.5">
         <span
-          className="w-1.5 h-1.5 rotate-45 inline-block"
-          style={{ backgroundColor: palette.border }}
-          aria-hidden="true"
+          className="w-1.5 h-1.5 rotate-45"
+          style={{ backgroundColor: palette.accent }}
         />
         <span
-          className="px-4 py-[1px] rounded-full font-amiri text-[11.5px] font-bold border leading-tight"
           style={{
+            borderColor: palette.accent,
             color: palette.watermark,
-            borderColor: palette.border,
             backgroundColor: palette.bgBottom,
           }}
+          className="px-4 py-0.5 rounded-full border text-[10px] font-bold tracking-wide leading-none whitespace-nowrap"
         >
           مشكاة
         </span>
         <span
-          className="w-1.5 h-1.5 rotate-45 inline-block"
-          style={{ backgroundColor: palette.border }}
-          aria-hidden="true"
+          className="w-1.5 h-1.5 rotate-45"
+          style={{ backgroundColor: palette.accent }}
         />
       </div>
     </div>

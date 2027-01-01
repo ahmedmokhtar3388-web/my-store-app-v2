@@ -6,26 +6,48 @@ export const PRESET_CITIES: PrayerCity[] = [
   { id: 'cairo', name: 'القاهرة', country: 'مصر', lat: 30.0444, lng: 31.2357, tzOffset: 2 },
   { id: 'riyadh', name: 'الرياض', country: 'السعودية', lat: 24.7136, lng: 46.6753, tzOffset: 3 },
   { id: 'jerusalem', name: 'القدس', country: 'فلسطين', lat: 31.7683, lng: 35.2137, tzOffset: 2 },
-  { id: 'amman', name: 'عمّان', country: 'الأردن', lat: 31.9539, lng: 35.9106, tzOffset: 3 },
+  { id: 'amman', name: 'عمّان', country: 'الأردن', lat: 31.9454, lng: 35.9284, tzOffset: 3 },
   { id: 'dubai', name: 'دبي', country: 'الإمارات', lat: 25.2048, lng: 55.2708, tzOffset: 4 },
   { id: 'rabat', name: 'الرباط', country: 'المغرب', lat: 34.0209, lng: -6.8416, tzOffset: 1 },
   { id: 'istanbul', name: 'إسطنبول', country: 'تركيا', lat: 41.0082, lng: 28.9784, tzOffset: 3 },
-  { id: 'london', name: 'لندن', country: 'المملكة المتحدة', lat: 51.5072, lng: -0.1276, tzOffset: 0 },
+  { id: 'london', name: 'لندن', country: 'بريطانيا', lat: 51.5072, lng: -0.1276, tzOffset: 0 },
 ];
 
-const DEG = Math.PI / 180;
-const RAD = 180 / Math.PI;
+const DEG2RAD = Math.PI / 180;
+const RAD2DEG = 180 / Math.PI;
 
-function fixAngle(angle: number): number {
-  let a = angle - 360 * Math.floor(angle / 360);
-  if (a < 0) a += 360;
-  return a;
+function normalizeHours(h: number): number {
+  let res = h % 24;
+  if (res < 0) res += 24;
+  return res;
 }
 
-function fixHour(hour: number): number {
-  let h = hour - 24 * Math.floor(hour / 24);
-  if (h < 0) h += 24;
-  return h;
+function formatHHMM(hours: number): string {
+  const totalMinutes = Math.round(normalizeHours(hours) * 60) % (24 * 60);
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function sunPosition(jd: number): { decl: number; eqt: number } {
+  const d = jd - 2451545.0;
+  const g = (357.529 + 0.98560028 * d) % 360;
+  const q = (280.459 + 0.98564736 * d) % 360;
+  const L = (q + 1.915 * Math.sin(g * DEG2RAD) + 0.02 * Math.sin(2 * g * DEG2RAD)) % 360;
+  const e = 23.439 - 0.00000036 * d;
+  const RA =
+    (Math.atan2(Math.cos(e * DEG2RAD) * Math.sin(L * DEG2RAD), Math.cos(L * DEG2RAD)) * RAD2DEG) /
+    15;
+  const decl = Math.asin(Math.sin(e * DEG2RAD) * Math.sin(L * DEG2RAD)) * RAD2DEG;
+  let eqt = q / 15 - RA;
+  if (eqt > 12) eqt -= 24;
+  if (eqt < -12) eqt += 24;
+  return { decl, eqt };
 }
 
 function julianDay(year: number, month: number, day: number): number {
@@ -35,119 +57,87 @@ function julianDay(year: number, month: number, day: number): number {
     y -= 1;
     m += 12;
   }
-  const a = Math.floor(y / 100);
-  const b = 2 - a + Math.floor(a / 4);
-  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
+  const A = Math.floor(y / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + B - 1524.5;
 }
 
-function sunPosition(jd: number): { declination: number; eqTime: number } {
-  const d = jd - 2451545.0;
-  const g = fixAngle(357.529 + 0.98560028 * d);
-  const q = fixAngle(280.459 + 0.98564736 * d);
-  const l = fixAngle(q + 1.915 * Math.sin(g * DEG) + 0.02 * Math.sin(2 * g * DEG));
-  const e = 23.439 - 0.00000036 * d;
-  const ra = Math.atan2(Math.cos(e * DEG) * Math.sin(l * DEG), Math.cos(l * DEG)) * RAD / 15;
-  const eqTime = q / 15 - fixHour(ra);
-  const declination = Math.asin(Math.sin(e * DEG) * Math.sin(l * DEG)) * RAD;
-  return { declination, eqTime };
-}
-
-function hourAngle(lat: number, declination: number, angleDeg: number): number {
-  const num = -Math.sin(angleDeg * DEG) - Math.sin(lat * DEG) * Math.sin(declination * DEG);
-  const den = Math.cos(lat * DEG) * Math.cos(declination * DEG);
-  const ratio = Math.max(-1, Math.min(1, num / den));
-  return Math.acos(ratio) * RAD / 15;
-}
-
-export function formatHourToTime(hourFloat: number): string {
-  const normalized = fixHour(hourFloat + 0.5 / 60);
-  const hours = Math.floor(normalized);
-  const minutes = Math.floor((normalized - hours) * 60);
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-}
-
-export function formatTimeArabic12(time24: string): string {
-  const [hStr, mStr] = time24.split(':');
-  const h = Number(hStr);
-  const suffix = h >= 12 ? 'م' : 'ص';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${String(h12).padStart(2, '0')}:${mStr} ${suffix}`;
-}
-
-export function formatRemainingArabic(totalMinutes: number): string {
-  const safe = Math.max(0, Math.round(totalMinutes));
-  const h = Math.floor(safe / 60);
-  const m = safe % 60;
-  const formatMinutes = (n: number) => {
-    if (n === 1) return 'دقيقة واحدة';
-    if (n === 2) return 'دقيقتان';
-    if (n >= 3 && n <= 10) return `${n} دقائق`;
-    return `${n} دقيقة`;
-  };
-  const formatHours = (n: number) => {
-    if (n === 1) return 'ساعة واحدة';
-    if (n === 2) return 'ساعتان';
-    if (n >= 3 && n <= 10) return `${n} ساعات`;
-    return `${n} ساعة`;
-  };
-  if (h === 0) return formatMinutes(m);
-  if (m === 0) return formatHours(h);
-  return `${h} س و ${m} د`;
+function hourAngle(lat: number, decl: number, altitudeDeg: number): number {
+  const cosH =
+    (Math.sin(altitudeDeg * DEG2RAD) - Math.sin(lat * DEG2RAD) * Math.sin(decl * DEG2RAD)) /
+    (Math.cos(lat * DEG2RAD) * Math.cos(decl * DEG2RAD));
+  const clamped = Math.max(-1, Math.min(1, cosH));
+  return (Math.acos(clamped) * RAD2DEG) / 15;
 }
 
 export function calculatePrayerTimes(
   lat: number,
   lng: number,
   tzOffset: number,
-  date: Date = new Date()
+  now: Date = new Date()
 ): PrayerSchedule {
-  const jd = julianDay(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lng / (15 * 24);
-  const { declination, eqTime } = sunPosition(jd + 0.5);
+  const jd = julianDay(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const { decl, eqt } = sunPosition(jd);
+  const dhuhr = 12 + tzOffset - lng / 15 - eqt;
 
-  const dhuhr = fixHour(12 + tzOffset - lng / 15 - eqTime);
-  const fajr = dhuhr - hourAngle(lat, declination, 18.0);
-  const sunrise = dhuhr - hourAngle(lat, declination, 0.833);
-  const sunset = dhuhr + hourAngle(lat, declination, 0.833);
+  const fajr = dhuhr - hourAngle(lat, decl, -18.5);
+  const sunrise = dhuhr - hourAngle(lat, decl, -0.833);
+  const asrAlt =
+    Math.atan(1 / (1 + Math.tan(Math.abs(lat - decl) * DEG2RAD))) * RAD2DEG;
+  const asr = dhuhr + hourAngle(lat, decl, asrAlt);
+  const maghrib = dhuhr + hourAngle(lat, decl, -0.833);
+  const isha = dhuhr + hourAngle(lat, decl, -17.5);
 
-  // Shafi'i / standard shadow factor = 1
-  const asrAngle = -Math.atan(1 / (1 + Math.tan(Math.abs(lat - declination) * DEG))) * RAD;
-  const asr = dhuhr + hourAngle(lat, declination, asrAngle);
-  const maghrib = sunset;
-  const isha = dhuhr + hourAngle(lat, declination, 17.5);
+  const schedule = {
+    fajr: formatHHMM(fajr),
+    sunrise: formatHHMM(sunrise),
+    dhuhr: formatHHMM(dhuhr),
+    asr: formatHHMM(asr),
+    maghrib: formatHHMM(maghrib),
+    isha: formatHHMM(isha),
+  };
 
-  const rawList = [
-    { key: 'fajr', name: 'الفجر', hour: fajr },
-    { key: 'sunrise', name: 'الشروق', hour: sunrise },
-    { key: 'dhuhr', name: 'الظهر', hour: dhuhr },
-    { key: 'asr', name: 'العصر', hour: asr },
-    { key: 'maghrib', name: 'المغرب', hour: maghrib },
-    { key: 'isha', name: 'العشاء', hour: isha },
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const candidates = [
+    { key: 'fajr', name: 'الفجر', time: schedule.fajr },
+    { key: 'dhuhr', name: 'الظهر', time: schedule.dhuhr },
+    { key: 'asr', name: 'العصر', time: schedule.asr },
+    { key: 'maghrib', name: 'المغرب', time: schedule.maghrib },
+    { key: 'isha', name: 'العشاء', time: schedule.isha },
   ];
 
-  const nowHours = date.getHours() + date.getMinutes() / 60;
-  const obligatory = rawList.filter((item) => item.key !== 'sunrise');
-  let next = obligatory.find((item) => item.hour > nowHours);
-  let minutesRemaining = 0;
-
+  let next = candidates.find((c) => toMinutes(c.time) > nowMins);
+  let remaining = 0;
   if (next) {
-    minutesRemaining = (next.hour - nowHours) * 60;
+    remaining = toMinutes(next.time) - nowMins;
   } else {
-    next = obligatory[0];
-    minutesRemaining = (24 - nowHours + next.hour) * 60;
+    next = candidates[0];
+    remaining = 24 * 60 - nowMins + toMinutes(next.time);
   }
 
   return {
-    fajr: formatHourToTime(fajr),
-    sunrise: formatHourToTime(sunrise),
-    dhuhr: formatHourToTime(dhuhr),
-    asr: formatHourToTime(asr),
-    maghrib: formatHourToTime(maghrib),
-    isha: formatHourToTime(isha),
+    ...schedule,
     nextPrayer: {
-      key: next.key,
-      name: next.name,
-      time: formatHourToTime(next.hour),
-      minutesRemaining: Math.round(minutesRemaining),
+      ...next,
+      minutesRemaining: remaining,
     },
   };
+}
+
+export function formatTimeArabic12(hhmm: string): string {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = String(Number(mStr)).padStart(2, '0');
+  const suffix = h >= 12 ? 'م' : 'ص';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${m} ${suffix}`;
+}
+
+export function formatRemainingArabic(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const hrs = Math.floor(total / 60);
+  const mins = total % 60;
+  if (hrs === 0) return `${mins} د`;
+  if (mins === 0) return `${hrs} س`;
+  return `${hrs} س و ${mins} د`;
 }

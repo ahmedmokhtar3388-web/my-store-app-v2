@@ -1,78 +1,72 @@
 import { useMemo, useState } from 'react';
 import { Palette, Sparkles } from 'lucide-react';
 import { GreetingCard, GreetingCardCategory } from '../types';
-import { GREETING_CARD_CATEGORIES, GREETING_CARDS } from '../data/greetingCards';
+import { GREETING_CARDS, GREETING_CARD_CATEGORIES } from '../data/greetingCards';
 import { GreetingCardPreview } from './GreetingCardPreview';
 import { CardCustomizerModal } from './CardCustomizerModal';
 
 export function GreetingCardsView() {
-  const [activeCategory, setActiveCategory] = useState<'all' | GreetingCardCategory>('all');
+  const [category, setCategory] = useState<GreetingCardCategory | 'all'>('all');
   const [selectedCard, setSelectedCard] = useState<GreetingCard | null>(null);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: GREETING_CARDS.length };
-    for (const c of GREETING_CARDS) {
-      counts[c.category] = (counts[c.category] ?? 0) + 1;
-    }
-    return counts;
-  }, []);
-
-  const filteredCards = useMemo(() => {
-    if (activeCategory === 'all') return GREETING_CARDS;
-    return GREETING_CARDS.filter((c) => c.category === activeCategory);
-  }, [activeCategory]);
+  const filtered = useMemo(() => {
+    if (category === 'all') return GREETING_CARDS;
+    return GREETING_CARDS.filter((c) => c.category === category);
+  }, [category]);
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E2D8C5] dark:border-[#233242] pb-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97706] dark:text-[#F0C665]">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      {/* Header matching Vercel reference */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5DCCB] dark:border-[#233242] mb-6">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A67C32] dark:text-[#D4AF5A] mb-2">
             <Sparkles className="w-3.5 h-3.5" />
             <span>تصاميم خطية فاخرة لمشاركة الخير والتهاني</span>
           </div>
-          <h1 className="font-amiri text-3xl sm:text-4xl lg:text-5xl font-bold leading-snug text-[#064E3B] dark:text-[#F1EDE4]">
+          <h1 className="font-serif text-3xl sm:text-5xl font-bold text-[#0D4A3A] dark:text-[#F1EDE4]">
             بطاقات مشكاة الدعوية والتهنئة
           </h1>
-          <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] max-w-2xl leading-relaxed">
-            اختر تصميمك المفضل بزخارف إسلامية فاخرة، وخصّصه باسمك ونوع الخط وحجمه وثيم الألوان، ثم
-            حمّله بجودة عالية أو شاركه مباشرة عبر واتساب ومنصات التواصل.
+          <p className="text-sm text-[#57635C] dark:text-[#9AA7B4] mt-2 leading-relaxed">
+            اختر تصميمك المفضل بزخارف إسلامية فاخرة، وخصّصه باسمك ونوع الخط وحجمه وثيم الألوان، ثم حمّله بجودة عالية أو شاركه مباشرة عبر واتساب ومنصات التواصل.
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#064E3B] dark:text-[#F3CF7A] bg-[#FFFFFF] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] px-4 py-2 rounded-full shrink-0 self-start md:self-auto shadow-sm">
-          <span className="tabular-nums">{filteredCards.length} بطاقة جاهزة</span>
-        </div>
+        <span className="self-start md:self-center px-4 py-1.5 rounded-full border border-[#E2D8C5] dark:border-[#263646] bg-[#FFFFFF] dark:bg-[#131D27] text-xs font-semibold text-[#17201C] dark:text-[#F1EDE4] shrink-0">
+          {GREETING_CARDS.length} بطاقة جاهزة
+        </span>
       </div>
 
-      {/* Pill-shaped Category Filter Tabs with counts */}
+      {/* Category Filter Pills with Count Badges */}
       <div
         role="tablist"
         aria-label="تصنيفات بطاقات التهنئة"
-        className="flex items-center gap-2.5 flex-wrap"
+        className="flex flex-wrap justify-center gap-2.5 mb-8"
       >
         {GREETING_CARD_CATEGORIES.map((cat) => {
-          const active = activeCategory === cat.id;
-          const count = categoryCounts[cat.id] ?? 0;
+          const count =
+            cat.id === 'all'
+              ? GREETING_CARDS.length
+              : GREETING_CARDS.filter((c) => c.category === cat.id).length;
+          const active = category === cat.id;
           return (
             <button
               key={cat.id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`px-4 py-2 rounded-full text-sm font-medium border inline-flex items-center gap-2 transition-all duration-200 cursor-pointer whitespace-nowrap ${
+              onClick={() => setCategory(cat.id)}
+              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors border ${
                 active
-                  ? 'bg-[#064E3B] dark:bg-[#D97706] border-[#064E3B] dark:border-[#D97706] text-white shadow-[0_8px_20px_-6px_rgba(6,78,59,0.45)] dark:shadow-[0_8px_20px_-6px_rgba(217,119,6,0.45)]'
-                  : 'bg-[#FFFFFF] dark:bg-[#131D27] border-[#E2D8C5] dark:border-[#233242] text-[#57635C] dark:text-[#9AA7B4] hover:border-[#D97706]/80 hover:text-[#17201C] dark:hover:text-[#F1EDE4]'
+                  ? 'bg-[#0D4A3A] text-[#FAF7F0] border-[#0D4A3A] dark:bg-[#D4AF5A] dark:text-[#0B1219] dark:border-[#D4AF5A]'
+                  : 'bg-[#FFFFFF] dark:bg-[#131D27] border-[#E2D8C5] dark:border-[#233242] text-[#17201C] dark:text-[#D6D2C9] hover:border-[#A67C32]'
               }`}
             >
               <span>{cat.label}</span>
               <span
-                className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center tabular-nums ${
+                className={`h-5 min-w-[20px] px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center tabular-nums ${
                   active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[#F2ECE0] dark:bg-[#1E2B38] text-[#064E3B] dark:text-[#F0C665]'
+                    ? 'bg-white/20 text-[#FAF7F0] dark:bg-black/15 dark:text-[#0B1219]'
+                    : 'bg-[#EFF3F1] dark:bg-[#1D2B38] text-[#0D4A3A] dark:text-[#D4AF5A]'
                 }`}
               >
                 {count}
@@ -82,31 +76,31 @@ export function GreetingCardsView() {
         })}
       </div>
 
-      {/* Luxury Cards Grid with soft shadow, lift, and golden hover halo */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {filteredCards.map((card) => {
+      {/* 4-column Gallery Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {filtered.map((card) => {
           const catLabel =
             GREETING_CARD_CATEGORIES.find((c) => c.id === card.category)?.label ?? '';
           return (
             <article
               key={card.id}
-              className="group flex flex-col bg-[#F8FAFC] dark:bg-[#131D27] border border-[#E2D8C5] dark:border-[#233242] rounded-2xl p-3.5 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.14)] transition-all duration-300 hover:-translate-y-2 hover:border-[#D97706] hover:shadow-[0_22px_48px_-14px_rgba(217,119,6,0.34)] dark:hover:shadow-[0_22px_48px_-14px_rgba(245,158,11,0.28)]"
+              className="group rounded-2xl overflow-hidden border border-[#E2D8C5] dark:border-[#233242] bg-[#FFFFFF] dark:bg-[#131D27] p-3 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:border-[#D4AF5A] transition-all duration-300 flex flex-col"
             >
               <button
                 type="button"
-                onClick={() => setSelectedCard(card)}
-                className="block w-full text-right cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B] dark:focus-visible:ring-[#D97706] rounded-xl"
                 aria-label={`فتح تخصيص بطاقة ${card.title}`}
+                onClick={() => setSelectedCard(card)}
+                className="block w-full rounded-xl overflow-hidden cursor-pointer"
               >
-                <GreetingCardPreview card={card} />
+                <GreetingCardPreview card={card} size="square" />
               </button>
 
-              <div className="pt-4 px-1 flex-1 flex flex-col justify-between gap-3.5">
-                <div>
-                  <div className="text-[11px] font-semibold text-[#D97706] dark:text-[#F0C665]">
+              <div className="pt-3.5 px-1 flex-1 flex flex-col justify-between">
+                <div className="mb-3">
+                  <div className="text-[11px] font-medium text-[#A67C32] dark:text-[#D4AF5A]">
                     {catLabel}
                   </div>
-                  <h2 className="font-amiri text-xl font-bold text-[#17201C] dark:text-[#F1EDE4] leading-snug mt-0.5">
+                  <h2 className="font-serif text-lg font-bold text-[#17201C] dark:text-[#F1EDE4] truncate mt-0.5">
                     {card.title}
                   </h2>
                 </div>
@@ -114,18 +108,23 @@ export function GreetingCardsView() {
                 <button
                   type="button"
                   onClick={() => setSelectedCard(card)}
-                  className="w-full h-10 px-4 rounded-xl bg-[#064E3B] hover:bg-[#053D2F] dark:bg-[#D97706] dark:hover:bg-[#B45309] text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-[#0D4A3A] hover:bg-[#093A2E] dark:bg-[#D4AF5A] dark:hover:bg-[#E0BF6E] text-[#FAF7F0] dark:text-[#0B1219] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Palette className="w-4 h-4 shrink-0" />
+                  <Palette className="w-3.5 h-3.5" />
                   <span>تخصيص وتحميل</span>
                 </button>
               </div>
             </article>
           );
         })}
-      </section>
+      </div>
 
-      <CardCustomizerModal card={selectedCard} onClose={() => setSelectedCard(null)} />
+      {selectedCard && (
+        <CardCustomizerModal
+          card={selectedCard}
+          onClose={() => setSelectedCard(null)}
+        />
+      )}
     </div>
   );
 }
